@@ -1,10 +1,6 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import Credentials from "next-auth/providers/credentials";
 import {
-  DEMO_ADMIN_EMAIL,
-  DEMO_ADMIN_NAME,
-  demoAuthEnabled,
   googleAuthConfigured,
   isAllowedAdminEmail,
 } from "@/lib/auth-config";
@@ -55,31 +51,6 @@ if (googleAuthConfigured()) {
   );
 }
 
-if (demoAuthEnabled()) {
-  providers.push(
-    Credentials({
-      id: "demo",
-      name: "Modo demonstração",
-      credentials: {},
-      async authorize() {
-        if (!demoAuthEnabled()) {
-          return null;
-        }
-        const id = await upsertAdminUser({
-          email: DEMO_ADMIN_EMAIL,
-          nome: DEMO_ADMIN_NAME,
-          googleSubject: null,
-        });
-        return {
-          id: id ?? "demo",
-          email: DEMO_ADMIN_EMAIL,
-          name: DEMO_ADMIN_NAME,
-        };
-      },
-    }),
-  );
-}
-
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   pages: {
@@ -106,7 +77,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user?.email) {
         token.email = user.email;
         token.name = user.name;
-        token.isDemo = user.email.toLowerCase() === DEMO_ADMIN_EMAIL;
       }
       return token;
     },
@@ -114,7 +84,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.email = (token.email as string) ?? session.user.email;
         session.user.name = (token.name as string) ?? session.user.name;
-        (session as { isDemo?: boolean }).isDemo = Boolean(token.isDemo);
       }
       return session;
     },

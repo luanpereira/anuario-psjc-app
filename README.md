@@ -2,13 +2,13 @@
 
 Site e gestão do anuário da **Paróquia São João Calábria** (São Luís – MA).
 
-Fase atual: **Fundação** — schema, seed das 8 comunidades + segmentos, edição 2026 em rascunho, home pública e painel admin com Google Auth (e modo demonstração).
+Fase atual: **Fundação** — schema, seed das 8 comunidades + segmentos, edição 2026 em rascunho, home pública e painel admin com Google Auth.
 
 ## Stack
 
 - Next.js (App Router) + TypeScript
 - Postgres (publicado) / PGlite (preview local sem `DATABASE_URL`)
-- Auth.js (NextAuth) com Google + credencial de demonstração
+- Auth.js (NextAuth) com Google OAuth
 
 ## Desenvolvimento local
 
@@ -17,9 +17,7 @@ npm install
 env -u DATABASE_URL npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000). A home é pública. Gestão em `/admin` (login em `/admin/login`).
-
-Sem `DATABASE_URL` (PGlite local), use **Entrar em modo demonstração (amostra)** (`admin-demo@psjc.local`). Com Postgres hospedado, o modo demonstração fica desligado.
+Abra [http://localhost:3000](http://localhost:3000). A home é pública. Gestão em `/admin` (login em `/admin/login` via Google; exige os segredos abaixo).
 
 ## Segredos (app publicado no Cursor)
 
@@ -45,7 +43,7 @@ Declare e preencha no Cursor (Secrets / bind do app):
 Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 
 - **Com** `ADMIN_EMAILS`: só esses e-mails entram via Google.
-- **Sem** `ADMIN_EMAILS`: login Google permanece bloqueado. Em preview local (sem `DATABASE_URL`), só o modo demonstração entra.
+- **Sem** `ADMIN_EMAILS`: login Google permanece bloqueado.
 
 ## Banco e migrações
 
