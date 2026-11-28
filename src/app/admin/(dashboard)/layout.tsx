@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { signOutAction } from "@/app/actions/auth";
+import { adminAllowlistConfigured, DEMO_ADMIN_EMAIL } from "@/lib/auth-config";
+
+export default async function AdminDashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await auth();
+  if (!session?.user) {
+    redirect("/admin/login");
+  }
+
+  const isDemo =
+    session.isDemo ||
+    session.user.email?.toLowerCase() === DEMO_ADMIN_EMAIL;
+  const allowlistOn = adminAllowlistConfigured();
+
+  return (
+    <div className="min-h-full flex flex-1 flex-col bg-[linear-gradient(180deg,#f7faf9_0%,#eef3f1_100%)]">
+      <header className="border-b border-line bg-white/70 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 py-4">
+          <div>
+            <Link
+              href="/admin"
+              className="font-[family-name:var(--font-display)] text-lg font-semibold text-brand"
+            >
+              Gestão · Anuário PSJC
+            </Link>
+            <p className="text-xs text-ink-muted">
+              {session.user.name ?? session.user.email}
+              {isDemo ? " · modo demonstração" : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="text-sm text-ink-muted transition hover:text-brand"
+            >
+              Ver site
+            </Link>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand"
+              >
+                Sair
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      {!allowlistOn && (
+        <div className="border-b border-accent/30 bg-[rgba(154,123,47,0.1)] px-6 py-2 text-center text-xs text-ink">
+          ADMIN_EMAILS ainda não está definido. Em produção, configure a lista
+          de e-mails gestores nos segredos do app.
+        </div>
+      )}
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">{children}</main>
+    </div>
+  );
+}
