@@ -56,8 +56,8 @@ export default async function AdminDashboardLayout({
 
       {!allowlistOn && (
         <div className="border-b border-accent/30 bg-[rgba(154,123,47,0.1)] px-6 py-2 text-center text-xs text-ink">
-          ADMIN_EMAILS ainda não está definido. Em produção, configure a lista
-          de e-mails gestores nos segredos do app.
+          ADMIN_EMAILS não está definido — login Google permanece bloqueado até
+          a lista de gestores ser configurada nos segredos do app.
         </div>
       )}
 
