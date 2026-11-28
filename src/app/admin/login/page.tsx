@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   adminAllowlistConfigured,
+  demoAuthEnabled,
   googleAuthConfigured,
 } from "@/lib/auth-config";
 import { signInDemo, signInWithGoogle } from "@/app/actions/auth";
@@ -17,6 +18,8 @@ export default async function AdminLoginPage({ searchParams }: Props) {
   const params = await searchParams;
   const googleOn = googleAuthConfigured();
   const allowlistOn = adminAllowlistConfigured();
+  const demoOn = demoAuthEnabled();
+  const googleSignInReady = googleOn && allowlistOn;
 
   return (
     <div className="relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-16">
@@ -48,7 +51,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
         )}
 
         <div className="mt-8 space-y-3">
-          {googleOn ? (
+          {googleSignInReady ? (
             <form action={signInWithGoogle}>
               <button
                 type="submit"
@@ -60,37 +63,49 @@ export default async function AdminLoginPage({ searchParams }: Props) {
           ) : (
             <div className="rounded-md border border-accent/40 bg-[rgba(154,123,47,0.08)] px-4 py-3 text-sm text-ink">
               <p className="font-semibold text-accent">
-                Google OAuth ainda não configurado
+                {!googleOn
+                  ? "Google OAuth ainda não configurado"
+                  : "Lista de administradores necessária"}
               </p>
               <p className="mt-1 text-ink-muted">
-                Defina AUTH_SECRET, AUTH_GOOGLE_ID (ou GOOGLE_CLIENT_ID) e
-                AUTH_GOOGLE_SECRET (ou GOOGLE_CLIENT_SECRET) nos segredos do
-                app publicado. Enquanto isso, use o modo demonstração abaixo.
+                {!googleOn
+                  ? "Defina AUTH_SECRET, AUTH_GOOGLE_ID (ou GOOGLE_CLIENT_ID) e AUTH_GOOGLE_SECRET (ou GOOGLE_CLIENT_SECRET) nos segredos do app publicado."
+                  : "Defina ADMIN_EMAILS nos segredos do app (e-mails separados por vírgula) antes de liberar o login com Google."}
               </p>
             </div>
           )}
 
-          <form action={signInDemo}>
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center rounded-md border border-line bg-white/80 px-4 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-            >
-              Entrar em modo demonstração (amostra)
-            </button>
-          </form>
+          {demoOn && (
+            <form action={signInDemo}>
+              <button
+                type="submit"
+                className="flex w-full items-center justify-center rounded-md border border-line bg-white/80 px-4 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
+              >
+                Entrar em modo demonstração (amostra)
+              </button>
+            </form>
+          )}
         </div>
 
         <ul className="mt-8 space-y-2 text-xs text-ink-muted">
-          <li>
-            · Modo demonstração usa o usuário{" "}
-            <code className="rounded bg-paper-deep px-1">admin-demo@psjc.local</code>{" "}
-            — apenas para preview local / amostra.
-          </li>
+          {demoOn ? (
+            <li>
+              · Modo demonstração usa o usuário{" "}
+              <code className="rounded bg-paper-deep px-1">
+                admin-demo@psjc.local
+              </code>{" "}
+              — apenas com banco local (sem DATABASE_URL).
+            </li>
+          ) : (
+            <li>
+              · Modo demonstração desligado neste ambiente (Postgres hospedado).
+            </li>
+          )}
           <li>
             · ADMIN_EMAILS:{" "}
             {allowlistOn
               ? "lista configurada (só esses e-mails entram)."
-              : "não definido — qualquer Google sign-in é aceito até você configurar a lista."}
+              : "obrigatório para login Google — nenhum administrador até configurar."}
           </li>
         </ul>
       </div>

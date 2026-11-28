@@ -22,10 +22,21 @@ export function parseAdminEmails(): string[] {
     .filter(Boolean);
 }
 
+export function adminAllowlistConfigured(): boolean {
+  return parseAdminEmails().length > 0;
+}
+
 /**
- * Com ADMIN_EMAILS: só e-mails listados.
- * Sem ADMIN_EMAILS (fundação/dev): qualquer sign-in Google ou o usuário demo.
- * Em produção pública, defina ADMIN_EMAILS.
+ * Demo credentials only when there is no hosted Postgres (local PGlite preview).
+ * Published apps set DATABASE_URL and must not expose passwordless admin login.
+ */
+export function demoAuthEnabled(): boolean {
+  return !(process.env.DATABASE_URL?.trim());
+}
+
+/**
+ * Google (and other non-demo) sign-in requires ADMIN_EMAILS.
+ * Demo user is allowed only when demo auth is enabled.
  */
 export function isAllowedAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
@@ -34,9 +45,5 @@ export function isAllowedAdminEmail(email: string | null | undefined): boolean {
   if (allow.length > 0) {
     return allow.includes(normalized);
   }
-  return true;
-}
-
-export function adminAllowlistConfigured(): boolean {
-  return parseAdminEmails().length > 0;
+  return demoAuthEnabled() && normalized === DEMO_ADMIN_EMAIL;
 }

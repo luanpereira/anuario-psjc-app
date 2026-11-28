@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import {
   DEMO_ADMIN_EMAIL,
   DEMO_ADMIN_NAME,
+  demoAuthEnabled,
   googleAuthConfigured,
   isAllowedAdminEmail,
 } from "@/lib/auth-config";
@@ -17,12 +18,6 @@ const googleSecret =
   process.env.AUTH_GOOGLE_SECRET?.trim() ||
   process.env.GOOGLE_CLIENT_SECRET?.trim() ||
   "";
-
-/** Auth.js exige AUTH_SECRET; em preview local usamos um valor de desenvolvimento. */
-if (!process.env.AUTH_SECRET?.trim()) {
-  process.env.AUTH_SECRET =
-    "dev-only-anuario-psjc-auth-secret-change-me-in-production";
-}
 
 async function upsertAdminUser(params: {
   email: string;
@@ -60,25 +55,30 @@ if (googleAuthConfigured()) {
   );
 }
 
-providers.push(
-  Credentials({
-    id: "demo",
-    name: "Modo demonstração",
-    credentials: {},
-    async authorize() {
-      const id = await upsertAdminUser({
-        email: DEMO_ADMIN_EMAIL,
-        nome: DEMO_ADMIN_NAME,
-        googleSubject: null,
-      });
-      return {
-        id: id ?? "demo",
-        email: DEMO_ADMIN_EMAIL,
-        name: DEMO_ADMIN_NAME,
-      };
-    },
-  }),
-);
+if (demoAuthEnabled()) {
+  providers.push(
+    Credentials({
+      id: "demo",
+      name: "Modo demonstração",
+      credentials: {},
+      async authorize() {
+        if (!demoAuthEnabled()) {
+          return null;
+        }
+        const id = await upsertAdminUser({
+          email: DEMO_ADMIN_EMAIL,
+          nome: DEMO_ADMIN_NAME,
+          googleSubject: null,
+        });
+        return {
+          id: id ?? "demo",
+          email: DEMO_ADMIN_EMAIL,
+          name: DEMO_ADMIN_NAME,
+        };
+      },
+    }),
+  );
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,

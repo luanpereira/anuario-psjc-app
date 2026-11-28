@@ -19,7 +19,7 @@ env -u DATABASE_URL npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000). A home é pública. Gestão em `/admin` (login em `/admin/login`).
 
-Sem segredos Google, use **Entrar em modo demonstração (amostra)** (`admin-demo@psjc.local`).
+Sem `DATABASE_URL` (PGlite local), use **Entrar em modo demonstração (amostra)** (`admin-demo@psjc.local`). Com Postgres hospedado, o modo demonstração fica desligado.
 
 ## Segredos (app publicado no Cursor)
 
@@ -44,8 +44,8 @@ Declare e preencha no Cursor (Secrets / bind do app):
 
 Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 
-- **Com** `ADMIN_EMAILS`: só esses e-mails entram (Google ou, se listado, o demo).
-- **Sem** `ADMIN_EMAILS` (fundação): qualquer Google sign-in e o modo demonstração são aceitos — configure a lista antes de uso real na paróquia.
+- **Com** `ADMIN_EMAILS`: só esses e-mails entram via Google.
+- **Sem** `ADMIN_EMAILS`: login Google permanece bloqueado. Em preview local (sem `DATABASE_URL`), só o modo demonstração entra.
 
 ## Banco e migrações
 
