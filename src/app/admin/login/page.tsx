@@ -1,10 +1,9 @@
 import Link from "next/link";
 import {
   adminAllowlistConfigured,
-  demoAuthEnabled,
   googleAuthConfigured,
 } from "@/lib/auth-config";
-import { signInDemo, signInWithGoogle } from "@/app/actions/auth";
+import { signInWithGoogle } from "@/app/actions/auth";
 
 export const metadata = {
   title: "Entrar",
@@ -18,7 +17,6 @@ export default async function AdminLoginPage({ searchParams }: Props) {
   const params = await searchParams;
   const googleOn = googleAuthConfigured();
   const allowlistOn = adminAllowlistConfigured();
-  const demoOn = demoAuthEnabled();
   const googleSignInReady = googleOn && allowlistOn;
 
   return (
@@ -74,38 +72,17 @@ export default async function AdminLoginPage({ searchParams }: Props) {
               </p>
             </div>
           )}
-
-          {demoOn && (
-            <form action={signInDemo}>
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center rounded-md border border-line bg-white/80 px-4 py-3 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
-              >
-                Entrar em modo demonstração (amostra)
-              </button>
-            </form>
-          )}
         </div>
 
         <ul className="mt-8 space-y-2 text-xs text-ink-muted">
-          {demoOn ? (
-            <li>
-              · Modo demonstração usa o usuário{" "}
-              <code className="rounded bg-paper-deep px-1">
-                admin-demo@psjc.local
-              </code>{" "}
-              — apenas com banco local (sem DATABASE_URL).
-            </li>
-          ) : (
-            <li>
-              · Modo demonstração desligado neste ambiente (Postgres hospedado).
-            </li>
-          )}
+          <li>
+            · Acesso apenas via Google, com e-mail na lista ADMIN_EMAILS.
+          </li>
           <li>
             · ADMIN_EMAILS:{" "}
             {allowlistOn
               ? "lista configurada (só esses e-mails entram)."
-              : "obrigatório para login Google — nenhum administrador até configurar."}
+              : "obrigatório — nenhum administrador até configurar."}
           </li>
         </ul>
       </div>

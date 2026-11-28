@@ -2,7 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { signOutAction } from "@/app/actions/auth";
-import { adminAllowlistConfigured, DEMO_ADMIN_EMAIL } from "@/lib/auth-config";
+import {
+  adminAllowlistConfigured,
+  isAllowedAdminEmail,
+} from "@/lib/auth-config";
+import { sql } from "@/lib/db";
 
 export default async function AdminDashboardLayout({
   children,
@@ -14,9 +18,19 @@ export default async function AdminDashboardLayout({
     redirect("/admin/login");
   }
 
-  const isDemo =
-    session.isDemo ||
-    session.user.email?.toLowerCase() === DEMO_ADMIN_EMAIL;
+  const email = session.user.email?.toLowerCase() ?? null;
+  if (!isAllowedAdminEmail(email)) {
+    redirect("/admin/login?error=AccessDenied");
+  }
+
+  const rows = await sql<{ ativo: boolean }>(
+    `select ativo from usuario where email = $1 limit 1`,
+    [email],
+  );
+  if (!rows[0]?.ativo) {
+    redirect("/admin/login?error=AccessDenied");
+  }
+
   const allowlistOn = adminAllowlistConfigured();
 
   return (
@@ -32,7 +46,6 @@ export default async function AdminDashboardLayout({
             </Link>
             <p className="text-xs text-ink-muted">
               {session.user.name ?? session.user.email}
-              {isDemo ? " · modo demonstração" : ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
