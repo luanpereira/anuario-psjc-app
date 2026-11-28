@@ -1,4 +1,6 @@
-/** Shared auth helpers (safe for client and server). */
+import "server-only";
+
+/** Server-only auth helpers. Never import from Client Components. */
 
 export function googleAuthConfigured(): boolean {
   const id =
