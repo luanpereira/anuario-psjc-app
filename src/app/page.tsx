@@ -129,7 +129,7 @@ export default async function HomePage() {
                     {[
                       c.papel,
                       formatContatoTelefones(c),
-                      c.comunidade_nome,
+                      c.comunidade_nome ?? "Paroquial",
                       c.segmento_nome,
                     ]
                       .filter(Boolean)
@@ -163,7 +163,12 @@ export default async function HomePage() {
                       {gradeTipoLabel(g.tipo)} · {g.titulo}
                     </p>
                     <p className="text-sm text-ink-muted">
-                      {[regra, horario, g.local, g.comunidade_nome]
+                      {[
+                        regra,
+                        horario,
+                        g.local,
+                        g.comunidade_nome ?? "Paroquial",
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

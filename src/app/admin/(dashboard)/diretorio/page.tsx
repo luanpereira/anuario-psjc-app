@@ -77,7 +77,10 @@ export default async function DiretorioPage() {
                 className={fieldClass}
               />
             </label>
-            <ComunidadeSelect comunidades={comunidades} />
+            <ComunidadeSelect
+              comunidades={comunidades}
+              emptyLabel="Paroquial"
+            />
             <SegmentoSelect segmentos={segmentos} />
             <div className="sm:col-span-2">
               <button type="submit" className={primaryBtnClass}>
@@ -143,6 +146,7 @@ export default async function DiretorioPage() {
                   <ComunidadeSelect
                     comunidades={comunidades}
                     defaultValue={contato.comunidade_id ?? ""}
+                    emptyLabel="Paroquial"
                   />
                   <SegmentoSelect
                     segmentos={segmentos}

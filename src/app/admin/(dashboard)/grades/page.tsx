@@ -73,7 +73,10 @@ export default async function GradesPage() {
             <HorarioRangeInputs />
             <LocalInput suggestions={locais} listId="locais-nova-grade" />
             <CelebranteSelect options={celebrantes} />
-            <ComunidadeSelect comunidades={comunidades} />
+            <ComunidadeSelect
+              comunidades={comunidades}
+              emptyLabel="Paroquial"
+            />
             <SegmentoSelect segmentos={segmentos} />
             <label className={`sm:col-span-2 ${labelClass}`}>
               Observações
@@ -143,6 +146,7 @@ export default async function GradesPage() {
                     <ComunidadeSelect
                       comunidades={comunidades}
                       defaultValue={grade.comunidade_id ?? ""}
+                      emptyLabel="Paroquial"
                     />
                     <SegmentoSelect
                       segmentos={segmentos}
