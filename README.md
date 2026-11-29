@@ -52,7 +52,7 @@ Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 
 - `migrations/*.sql` — schema + seed
 - `scripts/migrate.mjs` — aplicado no `npm run build` quando `DATABASE_URL` existe
-- Localmente, PGlite aplica as migrações na primeira query
+- Localmente, PGlite em `.data/pglite` aplica as migrações na primeira query (compartilhado entre rotas do Next)
 
 ## Publicação (Cursor)
 
