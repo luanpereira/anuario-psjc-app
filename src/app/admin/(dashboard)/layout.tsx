@@ -2,10 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { signOutAction } from "@/app/actions/auth";
-import {
-  adminAllowlistConfigured,
-  isAllowedAdminEmail,
-} from "@/lib/auth-config";
+import { isAllowedAdminEmail } from "@/lib/auth-config";
 import { sql } from "@/lib/db";
 
 export default async function AdminDashboardLayout({
@@ -37,8 +34,6 @@ export default async function AdminDashboardLayout({
   if (!ativo) {
     redirect("/admin/login?error=AccessDenied");
   }
-
-  const allowlistOn = adminAllowlistConfigured();
 
   return (
     <div className="min-h-full flex flex-1 flex-col bg-[linear-gradient(180deg,#f7faf9_0%,#eef3f1_100%)]">
@@ -73,13 +68,6 @@ export default async function AdminDashboardLayout({
           </div>
         </div>
       </header>
-
-      {!allowlistOn && (
-        <div className="border-b border-accent/30 bg-[rgba(154,123,47,0.1)] px-6 py-2 text-center text-xs text-ink">
-          ADMIN_EMAILS não está definido — login Google permanece bloqueado até
-          a lista de gestores ser configurada nos segredos do app.
-        </div>
-      )}
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">{children}</main>
     </div>
