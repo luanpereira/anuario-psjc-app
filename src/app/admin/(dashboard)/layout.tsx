@@ -23,11 +23,18 @@ export default async function AdminDashboardLayout({
     redirect("/admin/login?error=AccessDenied");
   }
 
-  const rows = await sql<{ ativo: boolean }>(
-    `select ativo from usuario where email = $1 limit 1`,
-    [email],
-  );
-  if (!rows[0]?.ativo) {
+  let ativo = false;
+  try {
+    const rows = await sql<{ ativo: boolean }>(
+      `select ativo from usuario where email = $1 limit 1`,
+      [email],
+    );
+    ativo = Boolean(rows[0]?.ativo);
+  } catch (error) {
+    console.error("admin usuario lookup failed", error);
+    redirect("/admin/login?error=AccessDenied");
+  }
+  if (!ativo) {
     redirect("/admin/login?error=AccessDenied");
   }
 
