@@ -1,16 +1,28 @@
+import {
+  createEdicao,
+  selectEdicao,
+  updateEdicaoStatus,
+} from "@/app/actions/edicao";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
+  fieldClass,
+  labelClass,
+  primaryBtnClass,
+  secondaryBtnClass,
+} from "@/app/admin/(dashboard)/form-styles";
+import {
   countByTipo,
-  getEdicaoCorrente,
   getParoquia,
   listComunidades,
   listContatosDiretorio,
+  listEdicoes,
   listEventos,
   listGradesRecorrentes,
   listPaginasConteudo,
   listSegmentos,
   usingLocalDatabase,
 } from "@/lib/data";
+import { getEdicaoTrabalho } from "@/lib/edicao-context";
 
 export const metadata = {
   title: "Painel",
@@ -27,14 +39,26 @@ const TIPO_LABEL: Record<string, string> = {
   servico: "Serviços",
 };
 
-export default async function AdminDashboardPage() {
-  const [paroquia, edicao, comunidades, segmentos, porTipo] = await Promise.all([
-    getParoquia(),
-    getEdicaoCorrente(),
-    listComunidades(),
-    listSegmentos(),
-    countByTipo(),
-  ]);
+const STATUS_LABEL: Record<string, string> = {
+  aberto: "Aberto",
+  homologado: "Homologado",
+};
+
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const params = await searchParams;
+  const [paroquia, edicao, edicoes, comunidades, segmentos, porTipo] =
+    await Promise.all([
+      getParoquia(),
+      getEdicaoTrabalho(),
+      listEdicoes(),
+      listComunidades(),
+      listSegmentos(),
+      countByTipo(),
+    ]);
   const [contatos, grades, eventos, paginas] = edicao
     ? await Promise.all([
         listContatosDiretorio(edicao.id),
@@ -44,6 +68,11 @@ export default async function AdminDashboardPage() {
       ])
     : [[], [], [], []];
 
+  const nextYear =
+    edicoes.length > 0
+      ? Math.max(...edicoes.map((e) => e.ano)) + 1
+      : 2027;
+
   return (
     <div className="space-y-10">
       <AdminNav current="/admin" />
@@ -52,9 +81,100 @@ export default async function AdminDashboardPage() {
           Painel da edição
         </h1>
         <p className="mt-2 text-ink-muted">
-          Estrutura organizacional e conteúdo da edição corrente.
+          Selecione o ano de trabalho, altere o status ou crie um novo anuário.
         </p>
+        {params.error && (
+          <p className="mt-3 text-sm text-danger">
+            Não foi possível concluir a ação ({params.error}).
+          </p>
+        )}
       </div>
+
+      <section className="rounded-lg border border-line bg-white/80 p-5">
+        <h2 className="text-lg font-semibold text-ink">Edição em trabalho</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <form action={selectEdicao} className="space-y-3">
+            <label className={labelClass}>
+              Ano
+              <select
+                name="edicao_id"
+                className={fieldClass}
+                defaultValue={edicao?.id ?? ""}
+              >
+                {edicoes.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.ano} · {STATUS_LABEL[e.status] ?? e.status}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className={secondaryBtnClass}>
+              Trabalhar nesta edição
+            </button>
+          </form>
+
+          {edicao && (
+            <form action={updateEdicaoStatus} className="space-y-3">
+              <input type="hidden" name="edicao_id" value={edicao.id} />
+              <label className={labelClass}>
+                Status
+                <select
+                  name="status"
+                  className={fieldClass}
+                  defaultValue={edicao.status}
+                >
+                  <option value="aberto">Aberto</option>
+                  <option value="homologado">Homologado</option>
+                </select>
+              </label>
+              <button type="submit" className={secondaryBtnClass}>
+                Atualizar status
+              </button>
+            </form>
+          )}
+        </div>
+
+        {edicao?.descricao ? (
+          <p className="mt-4 text-sm text-ink-muted">{edicao.descricao}</p>
+        ) : null}
+
+        {edicao?.status === "homologado" && (
+          <p className="mt-4 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
+            Edição homologada — conteúdo somente leitura nos formulários.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-lg border border-line bg-white/80 p-5">
+        <h2 className="text-lg font-semibold text-ink">Novo anuário</h2>
+        <form action={createEdicao} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className={labelClass}>
+            Ano
+            <input
+              name="ano"
+              type="number"
+              min={2000}
+              max={2100}
+              required
+              defaultValue={nextYear}
+              className={fieldClass}
+            />
+          </label>
+          <label className={`sm:col-span-2 ${labelClass}`}>
+            Descrição
+            <input
+              name="descricao"
+              placeholder="Ex.: Edição em elaboração a partir do anuário anterior."
+              className={fieldClass}
+            />
+          </label>
+          <div>
+            <button type="submit" className={primaryBtnClass}>
+              Criar edição
+            </button>
+          </div>
+        </form>
+      </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-line bg-white/80 p-5">
@@ -70,7 +190,9 @@ export default async function AdminDashboardPage() {
             Edição
           </p>
           <p className="mt-2 font-[family-name:var(--font-display)] text-xl text-ink">
-            {edicao ? `${edicao.ano} · ${edicao.status}` : "—"}
+            {edicao
+              ? `${edicao.ano} · ${STATUS_LABEL[edicao.status] ?? edicao.status}`
+              : "—"}
           </p>
           {edicao && (
             <p className="mt-1 text-sm text-ink-muted">{edicao.titulo}</p>

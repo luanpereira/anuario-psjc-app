@@ -3,13 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { emptyToNull, formInt, requireAdmin } from "@/lib/admin";
-import { getEdicaoCorrente } from "@/lib/data";
+import {
+  REGRA_OPCOES,
+  serializeRegraTokens,
+} from "@/lib/catalog";
+import { rememberLocal } from "@/lib/data";
+import { getEdicaoTrabalho } from "@/lib/edicao-context";
 import { sql } from "@/lib/db";
 
 async function currentEdicaoId() {
-  const edicao = await getEdicaoCorrente();
+  const edicao = await getEdicaoTrabalho();
   if (!edicao) {
     throw new Error("Nenhuma edição encontrada");
+  }
+  if (edicao.status === "homologado") {
+    throw new Error("Edição homologada é somente leitura");
   }
   return edicao.id;
 }
@@ -21,6 +29,28 @@ function revalidateConteudo() {
   revalidatePath("/admin/grades");
   revalidatePath("/admin/eventos");
   revalidatePath("/admin/paginas");
+}
+
+function parseHorario(value: FormDataEntryValue | null, required = false) {
+  const text = String(value ?? "").trim();
+  if (!text) {
+    if (required) throw new Error("Horário obrigatório");
+    return "";
+  }
+  if (!/^\d{2}:\d{2}$/.test(text)) {
+    throw new Error("Horário deve estar no formato HH:MM");
+  }
+  return text;
+}
+
+function parseRegra(formData: FormData): string {
+  const allowed = new Set<string>(REGRA_OPCOES);
+  const tokens = formData
+    .getAll("regra")
+    .map(String)
+    .map((t) => t.trim())
+    .filter((t) => allowed.has(t));
+  return serializeRegraTokens(tokens);
 }
 
 export async function createContato(formData: FormData) {
@@ -46,6 +76,7 @@ export async function createContato(formData: FormData) {
 
 export async function updateContato(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
   await sql(
     `update contato_diretorio
@@ -68,6 +99,7 @@ export async function updateContato(formData: FormData) {
 
 export async function deleteContato(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   await sql(`delete from contato_diretorio where id = $1`, [
     String(formData.get("id") ?? ""),
   ]);
@@ -79,6 +111,8 @@ export async function createGrade(formData: FormData) {
   await requireAdmin();
   const edicaoId = await currentEdicaoId();
   const tipo = String(formData.get("tipo") ?? "missa");
+  const local = emptyToNull(formData.get("local"));
+  await rememberLocal(local);
   await sql(
     `insert into grade_recorrente
       (edicao_id, tipo, titulo, regra, horario, local, comunidade_id,
@@ -88,9 +122,9 @@ export async function createGrade(formData: FormData) {
       edicaoId,
       tipo === "reuniao" ? "reuniao" : "missa",
       String(formData.get("titulo") ?? "").trim(),
-      String(formData.get("regra") ?? "").trim(),
-      String(formData.get("horario") ?? "").trim(),
-      emptyToNull(formData.get("local")),
+      parseRegra(formData),
+      parseHorario(formData.get("horario")),
+      local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       emptyToNull(formData.get("celebrante")),
@@ -104,8 +138,11 @@ export async function createGrade(formData: FormData) {
 
 export async function updateGrade(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
   const tipo = String(formData.get("tipo") ?? "missa");
+  const local = emptyToNull(formData.get("local"));
+  await rememberLocal(local);
   await sql(
     `update grade_recorrente
      set tipo = $2, titulo = $3, regra = $4, horario = $5, local = $6,
@@ -116,9 +153,9 @@ export async function updateGrade(formData: FormData) {
       id,
       tipo === "reuniao" ? "reuniao" : "missa",
       String(formData.get("titulo") ?? "").trim(),
-      String(formData.get("regra") ?? "").trim(),
-      String(formData.get("horario") ?? "").trim(),
-      emptyToNull(formData.get("local")),
+      parseRegra(formData),
+      parseHorario(formData.get("horario")),
+      local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       emptyToNull(formData.get("celebrante")),
@@ -132,6 +169,7 @@ export async function updateGrade(formData: FormData) {
 
 export async function deleteGrade(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   await sql(`delete from grade_recorrente where id = $1`, [
     String(formData.get("id") ?? ""),
   ]);
@@ -142,6 +180,8 @@ export async function deleteGrade(formData: FormData) {
 export async function createEvento(formData: FormData) {
   await requireAdmin();
   const edicaoId = await currentEdicaoId();
+  const local = emptyToNull(formData.get("local"));
+  await rememberLocal(local);
   await sql(
     `insert into evento
       (edicao_id, titulo, descricao, data_inicio, data_fim, horario, local,
@@ -153,8 +193,8 @@ export async function createEvento(formData: FormData) {
       emptyToNull(formData.get("descricao")),
       String(formData.get("data_inicio") ?? "").trim(),
       emptyToNull(formData.get("data_fim")),
-      String(formData.get("horario") ?? "").trim(),
-      emptyToNull(formData.get("local")),
+      parseHorario(formData.get("horario"), true),
+      local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
@@ -166,7 +206,10 @@ export async function createEvento(formData: FormData) {
 
 export async function updateEvento(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
+  const local = emptyToNull(formData.get("local"));
+  await rememberLocal(local);
   await sql(
     `update evento
      set titulo = $2, descricao = $3, data_inicio = $4::date,
@@ -179,8 +222,8 @@ export async function updateEvento(formData: FormData) {
       emptyToNull(formData.get("descricao")),
       String(formData.get("data_inicio") ?? "").trim(),
       emptyToNull(formData.get("data_fim")),
-      String(formData.get("horario") ?? "").trim(),
-      emptyToNull(formData.get("local")),
+      parseHorario(formData.get("horario"), true),
+      local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
@@ -192,6 +235,7 @@ export async function updateEvento(formData: FormData) {
 
 export async function deleteEvento(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   await sql(`delete from evento where id = $1`, [
     String(formData.get("id") ?? ""),
   ]);
@@ -219,6 +263,7 @@ export async function createPagina(formData: FormData) {
 
 export async function updatePagina(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
   await sql(
     `update pagina_conteudo
@@ -238,6 +283,7 @@ export async function updatePagina(formData: FormData) {
 
 export async function deletePagina(formData: FormData) {
   await requireAdmin();
+  await currentEdicaoId();
   await sql(`delete from pagina_conteudo where id = $1`, [
     String(formData.get("id") ?? ""),
   ]);
