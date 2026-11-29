@@ -4,9 +4,14 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
-import { getEdicaoById, getParoquia } from "@/lib/data";
+import {
+  getEdicaoById,
+  getParoquia,
+  seedFeriadosNaEdicao,
+} from "@/lib/data";
 import { sql } from "@/lib/db";
 import { EDICAO_COOKIE } from "@/lib/edicao-context";
+import { UFS_BRASIL } from "@/lib/feriados";
 
 function revalidateAll() {
   revalidatePath("/");
@@ -55,6 +60,28 @@ export async function updateEdicaoStatus(formData: FormData) {
   redirect("/admin");
 }
 
+export async function updateParoquiaLocalidade(formData: FormData) {
+  await requireAdmin();
+  const paroquia = await getParoquia();
+  if (!paroquia) redirect("/admin?error=paroquia");
+
+  const uf = String(formData.get("uf") ?? "")
+    .trim()
+    .toUpperCase();
+  const cidade = String(formData.get("cidade") ?? "").trim();
+  if (!(UFS_BRASIL as readonly string[]).includes(uf) || !cidade) {
+    redirect("/admin?error=localidade");
+  }
+
+  await sql(`update paroquia set uf = $2, cidade = $3 where id = $1`, [
+    paroquia.id,
+    uf,
+    cidade,
+  ]);
+  revalidateAll();
+  redirect("/admin");
+}
+
 export async function createEdicao(formData: FormData) {
   await requireAdmin();
   const paroquia = await getParoquia();
@@ -75,14 +102,25 @@ export async function createEdicao(formData: FormData) {
     [paroquia.id, ano, titulo, descricao],
   );
 
+  const createdId = inserted[0]?.id;
   const id =
-    inserted[0]?.id ??
+    createdId ??
     (
       await sql<{ id: string }>(
         `select id from edicao where paroquia_id = $1 and ano = $2 limit 1`,
         [paroquia.id, ano],
       )
     )[0]?.id;
+
+  // Só carrega feriados quando a edição é nova (não reabre ano existente).
+  if (createdId) {
+    await seedFeriadosNaEdicao(
+      createdId,
+      ano,
+      paroquia.uf,
+      paroquia.cidade,
+    );
+  }
 
   if (id) {
     const jar = await cookies();
@@ -93,5 +131,5 @@ export async function createEdicao(formData: FormData) {
     });
   }
   revalidateAll();
-  redirect("/admin");
+  redirect(createdId ? "/admin/eventos" : "/admin");
 }

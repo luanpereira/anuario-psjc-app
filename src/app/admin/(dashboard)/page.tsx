@@ -2,6 +2,7 @@ import {
   createEdicao,
   selectEdicao,
   updateEdicaoStatus,
+  updateParoquiaLocalidade,
 } from "@/app/actions/edicao";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
@@ -23,6 +24,7 @@ import {
   usingLocalDatabase,
 } from "@/lib/data";
 import { getEdicaoTrabalho } from "@/lib/edicao-context";
+import { UFS_BRASIL } from "@/lib/feriados";
 
 export const metadata = {
   title: "Painel",
@@ -148,7 +150,56 @@ export default async function AdminDashboardPage({
       </section>
 
       <section className="rounded-lg border border-line bg-white/80 p-5">
+        <h2 className="text-lg font-semibold text-ink">Localidade da paróquia</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Usada para carregar feriados estaduais e municipais ao criar um
+          anuário.
+        </p>
+        <form
+          action={updateParoquiaLocalidade}
+          className="mt-4 grid gap-3 sm:grid-cols-2"
+        >
+          <label className={labelClass}>
+            UF
+            <select
+              name="uf"
+              required
+              className={fieldClass}
+              defaultValue={paroquia?.uf || "MA"}
+            >
+              {UFS_BRASIL.map((uf) => (
+                <option key={uf} value={uf}>
+                  {uf}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={labelClass}>
+            Cidade
+            <input
+              name="cidade"
+              required
+              className={fieldClass}
+              defaultValue={paroquia?.cidade || "São Luís"}
+              placeholder="São Luís"
+            />
+          </label>
+          <div>
+            <button type="submit" className={secondaryBtnClass}>
+              Salvar localidade
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="rounded-lg border border-line bg-white/80 p-5">
         <h2 className="text-lg font-semibold text-ink">Novo anuário</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Ao criar, os feriados nacionais
+          {paroquia?.uf ? `, estaduais (${paroquia.uf})` : ""}
+          {paroquia?.cidade ? ` e municipais (${paroquia.cidade})` : ""} entram
+          automaticamente em Eventos.
+        </p>
         <form action={createEdicao} className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className={labelClass}>
             Ano
@@ -186,6 +237,11 @@ export default async function AdminDashboardPage({
           <p className="mt-2 font-[family-name:var(--font-display)] text-xl text-ink">
             {paroquia?.nome ?? "—"}
           </p>
+          {paroquia?.cidade && paroquia?.uf ? (
+            <p className="mt-1 text-sm text-ink-muted">
+              {paroquia.cidade}/{paroquia.uf}
+            </p>
+          ) : null}
         </div>
         <div className="rounded-lg border border-line bg-white/80 p-5">
           <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">

@@ -4,6 +4,8 @@ export type Paroquia = {
   id: string;
   nome: string;
   slug: string;
+  uf: string;
+  cidade: string;
 };
 
 export type Comunidade = {
@@ -38,10 +40,47 @@ const EDICAO_SELECT = `e.id, e.ano, e.titulo, coalesce(e.descricao, '') as descr
 
 export async function getParoquia(): Promise<Paroquia | null> {
   const rows = await sql<Paroquia>(
-    `select id, nome, slug from paroquia where slug = $1 limit 1`,
+    `select id, nome, slug, coalesce(uf, '') as uf, coalesce(cidade, '') as cidade
+     from paroquia where slug = $1 limit 1`,
     ["psjc"],
   );
   return rows[0] ?? null;
+}
+
+export async function seedFeriadosNaEdicao(
+  edicaoId: string,
+  ano: number,
+  uf: string,
+  cidade: string,
+): Promise<number> {
+  const { feriadoEventoTitulo, listFeriados } = await import("@/lib/feriados");
+  const feriados = listFeriados(ano, uf, cidade);
+  let inserted = 0;
+  for (const [index, f] of feriados.entries()) {
+    const titulo = feriadoEventoTitulo(f);
+    const rows = await sql<{ id: string }>(
+      `insert into evento
+        (edicao_id, titulo, descricao, data_inicio, data_fim, horario, horario_fim,
+         local, comunidade_id, segmento_id, ordem)
+       select $1, $2, $3, $4::date, null, '', '', null, null, null, $5
+       where not exists (
+         select 1 from evento e
+         where e.edicao_id = $1
+           and e.data_inicio = $4::date
+           and e.titulo = $2
+       )
+       returning id`,
+      [
+        edicaoId,
+        titulo,
+        `${f.ambito === "nacional" ? "Nacional" : f.ambito === "estadual" ? "Estadual" : "Municipal"} · carregado automaticamente ao criar o anuário.`,
+        f.data,
+        index,
+      ],
+    );
+    if (rows[0]?.id) inserted += 1;
+  }
+  return inserted;
 }
 
 export async function listEdicoes(): Promise<Edicao[]> {
