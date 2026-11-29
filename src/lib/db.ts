@@ -38,11 +38,55 @@ export async function sql<T = Record<string, unknown>>(
 async function startLocal(): Promise<PGlite> {
   await mkdir(localDataDir, { recursive: true });
   const db = await PGlite.create(localDataDir);
+  await applyLocalMigrations(db);
+  return db;
+}
+
+/** Apply each migration once (same idea as scripts/migrate.mjs). */
+async function applyLocalMigrations(db: PGlite) {
+  await db.exec(`
+    create table if not exists schema_migrations (
+      name text primary key,
+      applied_at timestamptz not null default now()
+    )
+  `);
+
+  const applied = new Set(
+    (
+      await db.query<{ name: string }>("select name from schema_migrations")
+    ).rows.map((r) => r.name),
+  );
+
+  // Existing local DBs predate schema_migrations: mark already-present
+  // foundation files so we don't re-seed against an old CHECK constraint.
+  if (applied.size === 0) {
+    const existing = await db.query<{ n: number }>(
+      `select count(*)::int as n from information_schema.tables
+       where table_schema = 'public' and table_name = 'edicao'`,
+    );
+    if ((existing.rows[0]?.n ?? 0) > 0) {
+      for (const name of [
+        "001_schema.sql",
+        "002_seed.sql",
+        "003_edicao_locais.sql",
+        "004_campos_inteligentes.sql",
+      ]) {
+        await db.query(
+          "insert into schema_migrations (name) values ($1) on conflict do nothing",
+          [name],
+        );
+        applied.add(name);
+      }
+    }
+  }
+
   const files = (await readdir("migrations").catch(() => []))
     .filter((f) => f.endsWith(".sql"))
     .sort();
+
   for (const file of files) {
+    if (applied.has(file)) continue;
     await db.exec(await readFile(`migrations/${file}`, "utf8"));
+    await db.query("insert into schema_migrations (name) values ($1)", [file]);
   }
-  return db;
 }

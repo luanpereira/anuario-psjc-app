@@ -2,9 +2,36 @@
 
 ALTER TABLE edicao ADD COLUMN IF NOT EXISTS descricao TEXT NOT NULL DEFAULT '';
 
+-- Remove qualquer CHECK ligado a status (nome pode variar entre PG/PGlite)
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  FOR r IN
+    SELECT con.conname
+    FROM pg_constraint con
+    JOIN pg_class rel ON rel.oid = con.conrelid
+    JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
+    WHERE nsp.nspname = 'public'
+      AND rel.relname = 'edicao'
+      AND con.contype = 'c'
+      AND pg_get_constraintdef(con.oid) ILIKE '%status%'
+  LOOP
+    EXECUTE format('ALTER TABLE edicao DROP CONSTRAINT %I', r.conname);
+  END LOOP;
+END $$;
+
+ALTER TABLE edicao ALTER COLUMN status SET DEFAULT 'aberto';
+
+UPDATE edicao SET status = 'aberto'
+WHERE status IN ('rascunho', 'aberto') OR status IS NULL OR btrim(status) = '';
+UPDATE edicao SET status = 'homologado'
+WHERE status IN ('publicado', 'homologado');
+-- Qualquer valor residual inválido vira aberto antes do novo CHECK
+UPDATE edicao SET status = 'aberto'
+WHERE status NOT IN ('aberto', 'homologado');
+
 ALTER TABLE edicao DROP CONSTRAINT IF EXISTS edicao_status_check;
-UPDATE edicao SET status = 'aberto' WHERE status = 'rascunho';
-UPDATE edicao SET status = 'homologado' WHERE status = 'publicado';
 ALTER TABLE edicao ADD CONSTRAINT edicao_status_check
   CHECK (status IN ('aberto', 'homologado'));
 

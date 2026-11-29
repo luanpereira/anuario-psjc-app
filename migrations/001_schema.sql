@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS edicao (
   paroquia_id UUID NOT NULL REFERENCES paroquia (id),
   ano INT NOT NULL,
   titulo TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'rascunho' CHECK (status IN ('rascunho', 'publicado')),
+  status TEXT NOT NULL DEFAULT 'aberto' CHECK (status IN ('aberto', 'homologado')),
   publicada_em TIMESTAMPTZ,
   pdf_url TEXT,
   UNIQUE (paroquia_id, ano)
