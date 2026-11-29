@@ -2,7 +2,7 @@
 
 Site e gestão do anuário da **Paróquia São João Calábria** (São Luís – MA).
 
-Fase atual: **Fundação** — schema, seed das 8 comunidades + segmentos, edição 2026 em rascunho, home pública e painel admin com Google Auth.
+Fase atual: **Conteúdo da edição** — schema/seed, home pública, painel admin com Google Auth e CRUD de diretório, grades, eventos e páginas.
 
 ## Stack
 
@@ -39,7 +39,8 @@ Declare e preencha no Cursor (Secrets / bind do app):
 2. Authorized redirect URI (obrigatório o host público do app):
    - `https://anuario-psjc.apps.grok.bot/api/auth/callback/google`
    - `http://localhost:3000/api/auth/callback/google` (local)
-3. Cole ID/secret nos segredos do app e republiche.
+3. Cole ID/secret nos segredos do app (Cursor: `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` e/ou `GOOGLE_CLIENT_*`) e no `.env.local`.
+4. Para rotacionar o secret: Console → Credenciais → cliente OAuth → **Adicionar secret** → atualize Cursor Secrets e `.env.local` → reinicie o `npm run dev` (republicar só é necessário se o código mudou; secret novo no Cursor redeploya sozinho).
 
 ### ADMIN_EMAILS
 

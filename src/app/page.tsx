@@ -3,6 +3,10 @@ import {
   getEdicaoCorrente,
   getParoquia,
   listComunidades,
+  listContatosDiretorio,
+  listEventos,
+  listGradesRecorrentes,
+  listPaginasPublicas,
   usingLocalDatabase,
 } from "@/lib/data";
 
@@ -15,6 +19,15 @@ export default async function HomePage() {
     getEdicaoCorrente(),
     listComunidades(),
   ]);
+
+  const [contatos, grades, eventos, paginas] = edicao
+    ? await Promise.all([
+        listContatosDiretorio(edicao.id),
+        listGradesRecorrentes(edicao.id),
+        listEventos(edicao.id),
+        listPaginasPublicas(edicao.id),
+      ])
+    : [[], [], [], []];
 
   const statusLabel =
     edicao?.status === "publicado" ? "Publicada" : "Em rascunho";
@@ -42,7 +55,7 @@ export default async function HomePage() {
         </Link>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 pb-20 pt-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 pb-20 pt-8">
         <p className="animate-fade-up text-sm font-semibold tracking-[0.14em] text-accent uppercase">
           {paroquia?.nome ?? "Paróquia São João Calábria"}
         </p>
@@ -52,8 +65,7 @@ export default async function HomePage() {
         </h1>
         <p className="animate-fade-up-delay-2 mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
           Consulta pública da edição corrente — estrutura, calendário e
-          conteúdo pastoral em uma única fonte. Esta é a fundação do site;
-          as seções completas chegam nas próximas fases.
+          conteúdo pastoral em uma única fonte.
         </p>
 
         <div className="animate-fade-up-delay-2 mt-10 flex flex-wrap items-center gap-4">
@@ -82,19 +94,111 @@ export default async function HomePage() {
             Comunidades
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            As oito comunidades da paróquia (seed da fundação).
+            As oito comunidades da paróquia.
           </p>
           <ul className="mt-5 grid gap-2 sm:grid-cols-2">
             {comunidades.map((c) => (
-              <li
-                key={c.id}
-                className="border-b border-line/60 py-2 text-ink"
-              >
+              <li key={c.id} className="border-b border-line/60 py-2 text-ink">
                 {c.nome}
               </li>
             ))}
           </ul>
         </section>
+
+        {contatos.length > 0 && (
+          <section className="mt-12 border-t border-line/80 pt-8">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-ink">
+              Diretório
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Contatos e coordenações da edição.
+            </p>
+            <ul className="mt-5 space-y-3">
+              {contatos.map((c) => (
+                <li key={c.id} className="border-b border-line/60 py-2 text-ink">
+                  <p className="font-medium">{c.nome}</p>
+                  <p className="text-sm text-ink-muted">
+                    {[c.papel, c.telefone, c.comunidade_nome, c.segmento_nome]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {grades.length > 0 && (
+          <section className="mt-12 border-t border-line/80 pt-8">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-ink">
+              Grades
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Missas e reuniões recorrentes.
+            </p>
+            <ul className="mt-5 space-y-3">
+              {grades.map((g) => (
+                <li key={g.id} className="border-b border-line/60 py-2 text-ink">
+                  <p className="font-medium">
+                    {g.tipo === "missa" ? "Missa" : "Reunião"} · {g.titulo}
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    {[g.regra, g.horario, g.local, g.comunidade_nome]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {eventos.length > 0 && (
+          <section className="mt-12 border-t border-line/80 pt-8">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-ink">
+              Eventos
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">Calendário da edição.</p>
+            <ul className="mt-5 space-y-3">
+              {eventos.map((e) => (
+                <li key={e.id} className="border-b border-line/60 py-2 text-ink">
+                  <p className="font-medium">
+                    {e.data_inicio}
+                    {e.data_fim && e.data_fim !== e.data_inicio
+                      ? ` – ${e.data_fim}`
+                      : ""}{" "}
+                    · {e.titulo}
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    {[e.horario, e.local, e.comunidade_nome]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {paginas.length > 0 && (
+          <section className="mt-12 border-t border-line/80 pt-8">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-ink">
+              Conteúdo
+            </h2>
+            <div className="mt-5 space-y-8">
+              {paginas.map((p) => (
+                <article key={p.id}>
+                  <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-ink">
+                    {p.titulo}
+                  </h3>
+                  <p className="mt-2 whitespace-pre-wrap text-ink-muted">
+                    {p.corpo}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
