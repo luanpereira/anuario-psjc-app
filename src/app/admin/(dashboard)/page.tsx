@@ -1,8 +1,13 @@
+import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
   countByTipo,
   getEdicaoCorrente,
   getParoquia,
   listComunidades,
+  listContatosDiretorio,
+  listEventos,
+  listGradesRecorrentes,
+  listPaginasConteudo,
   listSegmentos,
   usingLocalDatabase,
 } from "@/lib/data";
@@ -30,16 +35,24 @@ export default async function AdminDashboardPage() {
     listSegmentos(),
     countByTipo(),
   ]);
+  const [contatos, grades, eventos, paginas] = edicao
+    ? await Promise.all([
+        listContatosDiretorio(edicao.id),
+        listGradesRecorrentes(edicao.id),
+        listEventos(edicao.id),
+        listPaginasConteudo(edicao.id),
+      ])
+    : [[], [], [], []];
 
   return (
     <div className="space-y-10">
+      <AdminNav current="/admin" />
       <div>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold text-ink">
           Painel da edição
         </h1>
         <p className="mt-2 text-ink-muted">
-          Fundação: estrutura organizacional e edição corrente. Conteúdo
-          editorial, grades e calendário entram nas próximas fases.
+          Estrutura organizacional e conteúdo da edição corrente.
         </p>
       </div>
 
@@ -69,6 +82,33 @@ export default async function AdminDashboardPage() {
           </p>
           <p className="mt-2 font-[family-name:var(--font-display)] text-xl text-ink">
             {usingLocalDatabase() ? "PGlite (local)" : "Postgres"}
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-line bg-white/80 px-4 py-3">
+          <p className="text-sm font-semibold text-brand">Diretório</p>
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+            {contatos.length}
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-white/80 px-4 py-3">
+          <p className="text-sm font-semibold text-brand">Grades</p>
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+            {grades.length}
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-white/80 px-4 py-3">
+          <p className="text-sm font-semibold text-brand">Eventos</p>
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+            {eventos.length}
+          </p>
+        </div>
+        <div className="rounded-lg border border-line bg-white/80 px-4 py-3">
+          <p className="text-sm font-semibold text-brand">Páginas</p>
+          <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+            {paginas.length}
           </p>
         </div>
       </section>
