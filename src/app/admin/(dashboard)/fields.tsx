@@ -57,32 +57,7 @@ export function PapelSelect({
   );
 }
 
-export function TelefoneInput({
-  name = "telefone",
-  label = "Telefone",
-  defaultValue = "",
-  disabled = false,
-}: {
-  name?: string;
-  label?: string;
-  defaultValue?: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={labelClass}>
-      {label}
-      <input
-        name={name}
-        type="tel"
-        inputMode="numeric"
-        placeholder="(98) 90000-0000"
-        defaultValue={defaultValue}
-        disabled={disabled}
-        className={fieldClass}
-      />
-    </label>
-  );
-}
+export { TelefoneInput } from "@/app/admin/(dashboard)/TelefoneInput";
 
 export function GradeTipoSelect({
   name = "tipo",
