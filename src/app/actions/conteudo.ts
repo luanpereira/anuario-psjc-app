@@ -60,13 +60,16 @@ export async function createContato(formData: FormData) {
   const edicaoId = await currentEdicaoId();
   await sql(
     `insert into contato_diretorio
-      (edicao_id, nome, papel, telefone, comunidade_id, segmento_id, ordem)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
+      (edicao_id, nome, nome2, papel, telefone, telefone2, comunidade_id,
+       segmento_id, ordem)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       edicaoId,
       String(formData.get("nome") ?? "").trim(),
+      String(formData.get("nome2") ?? "").trim(),
       emptyToNull(formData.get("papel")),
       normalizeTelefone(String(formData.get("telefone") ?? "")),
+      normalizeTelefone(String(formData.get("telefone2") ?? "")),
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
@@ -82,14 +85,16 @@ export async function updateContato(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   await sql(
     `update contato_diretorio
-     set nome = $2, papel = $3, telefone = $4, comunidade_id = $5,
-         segmento_id = $6, ordem = $7
+     set nome = $2, nome2 = $3, papel = $4, telefone = $5, telefone2 = $6,
+         comunidade_id = $7, segmento_id = $8, ordem = $9
      where id = $1`,
     [
       id,
       String(formData.get("nome") ?? "").trim(),
+      String(formData.get("nome2") ?? "").trim(),
       emptyToNull(formData.get("papel")),
       normalizeTelefone(String(formData.get("telefone") ?? "")),
+      normalizeTelefone(String(formData.get("telefone2") ?? "")),
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),

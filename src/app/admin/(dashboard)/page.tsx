@@ -101,11 +101,13 @@ export default async function AdminDashboardPage({
                 className={fieldClass}
                 defaultValue={edicao?.id ?? ""}
               >
-                {edicoes.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.ano} · {STATUS_LABEL[e.status] ?? e.status}
-                  </option>
-                ))}
+                {[...edicoes]
+                  .sort((a, b) => a.ano - b.ano)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.ano} · {STATUS_LABEL[e.status] ?? e.status}
+                    </option>
+                  ))}
               </select>
             </label>
             <button type="submit" className={secondaryBtnClass}>

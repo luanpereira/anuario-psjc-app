@@ -9,6 +9,7 @@ import {
   HomologadoBanner,
   HorarioRangeInputs,
   LocalInput,
+  SegmentoSelect,
   TituloEventoInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
@@ -77,17 +78,7 @@ export default async function EventosPage() {
               comunidades={comunidades}
               emptyLabel="Paroquial"
             />
-            <label className={labelClass}>
-              Segmento
-              <select name="segmento_id" className={fieldClass} defaultValue="">
-                <option value="">—</option>
-                {segmentos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SegmentoSelect segmentos={segmentos} />
             <label className={`sm:col-span-2 ${labelClass}`}>
               Descrição
               <textarea name="descricao" rows={2} className={fieldClass} />
@@ -174,21 +165,10 @@ export default async function EventosPage() {
                       defaultValue={evento.comunidade_id ?? ""}
                       emptyLabel="Paroquial"
                     />
-                    <label className={labelClass}>
-                      Segmento
-                      <select
-                        name="segmento_id"
-                        className={fieldClass}
-                        defaultValue={evento.segmento_id ?? ""}
-                      >
-                        <option value="">—</option>
-                        {segmentos.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SegmentoSelect
+                      segmentos={segmentos}
+                      defaultValue={evento.segmento_id ?? ""}
+                    />
                     <label className={`sm:col-span-2 ${labelClass}`}>
                       Descrição
                       <textarea

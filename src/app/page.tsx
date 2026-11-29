@@ -6,6 +6,8 @@ import {
   parseRegraTokens,
 } from "@/lib/catalog";
 import {
+  formatContatoNome,
+  formatContatoTelefones,
   getParoquia,
   listComunidades,
   listContatosDiretorio,
@@ -122,9 +124,14 @@ export default async function HomePage() {
             <ul className="mt-5 space-y-3">
               {contatos.map((c) => (
                 <li key={c.id} className="border-b border-line/60 py-2 text-ink">
-                  <p className="font-medium">{c.nome}</p>
+                  <p className="font-medium">{formatContatoNome(c)}</p>
                   <p className="text-sm text-ink-muted">
-                    {[c.papel, c.telefone, c.comunidade_nome, c.segmento_nome]
+                    {[
+                      c.papel,
+                      formatContatoTelefones(c),
+                      c.comunidade_nome,
+                      c.segmento_nome,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>

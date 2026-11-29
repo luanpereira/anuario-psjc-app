@@ -12,6 +12,7 @@ import {
   HorarioRangeInputs,
   LocalInput,
   RegraMultiSelect,
+  SegmentoSelect,
   TituloGradeInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
@@ -73,17 +74,7 @@ export default async function GradesPage() {
             <LocalInput suggestions={locais} listId="locais-nova-grade" />
             <CelebranteSelect options={celebrantes} />
             <ComunidadeSelect comunidades={comunidades} />
-            <label className={labelClass}>
-              Segmento
-              <select name="segmento_id" className={fieldClass} defaultValue="">
-                <option value="">—</option>
-                {segmentos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SegmentoSelect segmentos={segmentos} />
             <label className={`sm:col-span-2 ${labelClass}`}>
               Observações
               <textarea name="observacoes" rows={2} className={fieldClass} />
@@ -153,21 +144,10 @@ export default async function GradesPage() {
                       comunidades={comunidades}
                       defaultValue={grade.comunidade_id ?? ""}
                     />
-                    <label className={labelClass}>
-                      Segmento
-                      <select
-                        name="segmento_id"
-                        className={fieldClass}
-                        defaultValue={grade.segmento_id ?? ""}
-                      >
-                        <option value="">—</option>
-                        {segmentos.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SegmentoSelect
+                      segmentos={segmentos}
+                      defaultValue={grade.segmento_id ?? ""}
+                    />
                     <label className={`sm:col-span-2 ${labelClass}`}>
                       Observações
                       <textarea

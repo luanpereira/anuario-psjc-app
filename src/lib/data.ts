@@ -116,14 +116,35 @@ export type ContatoDiretorio = {
   id: string;
   edicao_id: string | null;
   nome: string;
+  nome2: string;
   papel: string | null;
   telefone: string | null;
+  telefone2: string | null;
   comunidade_id: string | null;
   segmento_id: string | null;
   ordem: number;
   comunidade_nome: string | null;
   segmento_nome: string | null;
 };
+
+export function formatContatoNome(contato: {
+  nome: string;
+  nome2?: string | null;
+}): string {
+  const a = contato.nome.trim();
+  const b = (contato.nome2 ?? "").trim();
+  return b ? `${a} e ${b}` : a;
+}
+
+export function formatContatoTelefones(contato: {
+  telefone?: string | null;
+  telefone2?: string | null;
+}): string {
+  return [contato.telefone, contato.telefone2]
+    .map((t) => (t ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export type GradeRecorrente = {
   id: string;
@@ -173,7 +194,8 @@ export async function listContatosDiretorio(
   edicaoId: string,
 ): Promise<ContatoDiretorio[]> {
   return sql<ContatoDiretorio>(
-    `select c.id, c.edicao_id, c.nome, c.papel, c.telefone, c.comunidade_id,
+    `select c.id, c.edicao_id, c.nome, coalesce(c.nome2, '') as nome2,
+            c.papel, c.telefone, c.telefone2, c.comunidade_id,
             c.segmento_id, c.ordem, co.nome as comunidade_nome, s.nome as segmento_nome
      from contato_diretorio c
      left join comunidade co on co.id = c.comunidade_id
@@ -283,14 +305,22 @@ export async function listCelebrantes(edicaoId: string): Promise<string[]> {
   const { PAPEIS_CELEBRANTE, CELEBRANTES_FIXOS } = await import(
     "@/lib/catalog"
   );
-  const rows = await sql<{ nome: string }>(
-    `select distinct nome from contato_diretorio
+  const rows = await sql<{ nome: string; nome2: string }>(
+    `select nome, coalesce(nome2, '') as nome2 from contato_diretorio
      where edicao_id = $1 and papel = any($2::text[])
      order by nome`,
     [edicaoId, [...PAPEIS_CELEBRANTE]],
   );
-  const names = rows.map((r) => r.nome.trim()).filter(Boolean);
-  return [...CELEBRANTES_FIXOS, ...names];
+  const names = new Set<string>();
+  for (const row of rows) {
+    const a = row.nome.trim();
+    const b = row.nome2.trim();
+    if (a) names.add(a);
+    if (b) names.add(b);
+  }
+  return [...CELEBRANTES_FIXOS, ...names].sort((a, b) =>
+    a.localeCompare(b, "pt-BR", { sensitivity: "base" }),
+  );
 }
 
 export { usingLocalDatabase };

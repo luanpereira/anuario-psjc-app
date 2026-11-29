@@ -8,6 +8,7 @@ import {
   ComunidadeSelect,
   HomologadoBanner,
   PapelSelect,
+  SegmentoSelect,
   TelefoneInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
@@ -18,6 +19,7 @@ import {
   secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
 import {
+  formatContatoNome,
   listComunidades,
   listContatosDiretorio,
   listSegmentos,
@@ -43,7 +45,8 @@ export default async function DiretorioPage() {
         Diretório
       </h1>
       <p className="mt-2 text-ink-muted">
-        Contatos e coordenações da edição {edicao?.ano ?? "—"}.
+        Contatos e coordenações da edição {edicao?.ano ?? "—"}. Para casal,
+        preencha o segundo nome e telefone.
       </p>
       <HomologadoBanner show={locked} />
 
@@ -55,8 +58,16 @@ export default async function DiretorioPage() {
               Nome
               <input name="nome" required className={fieldClass} />
             </label>
+            <label className={labelClass}>
+              Nome 2 (casal)
+              <input name="nome2" className={fieldClass} />
+            </label>
+            <TelefoneInput label="Telefone" />
+            <TelefoneInput
+              name="telefone2"
+              label="Telefone 2 (casal)"
+            />
             <PapelSelect />
-            <TelefoneInput />
             <label className={labelClass}>
               Ordem
               <input
@@ -67,17 +78,7 @@ export default async function DiretorioPage() {
               />
             </label>
             <ComunidadeSelect comunidades={comunidades} />
-            <label className={labelClass}>
-              Segmento
-              <select name="segmento_id" className={fieldClass} defaultValue="">
-                <option value="">—</option>
-                {segmentos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SegmentoSelect segmentos={segmentos} />
             <div className="sm:col-span-2">
               <button type="submit" className={primaryBtnClass}>
                 Adicionar
@@ -97,7 +98,7 @@ export default async function DiretorioPage() {
               className="rounded-lg border border-line bg-white/80 p-4"
             >
               <summary className="cursor-pointer font-medium text-ink">
-                {contato.nome}
+                {formatContatoNome(contato)}
                 {contato.papel ? ` · ${contato.papel}` : ""}
               </summary>
               <form
@@ -115,8 +116,21 @@ export default async function DiretorioPage() {
                       className={fieldClass}
                     />
                   </label>
-                  <PapelSelect defaultValue={contato.papel ?? ""} />
+                  <label className={labelClass}>
+                    Nome 2 (casal)
+                    <input
+                      name="nome2"
+                      defaultValue={contato.nome2}
+                      className={fieldClass}
+                    />
+                  </label>
                   <TelefoneInput defaultValue={contato.telefone ?? ""} />
+                  <TelefoneInput
+                    name="telefone2"
+                    label="Telefone 2 (casal)"
+                    defaultValue={contato.telefone2 ?? ""}
+                  />
+                  <PapelSelect defaultValue={contato.papel ?? ""} />
                   <label className={labelClass}>
                     Ordem
                     <input
@@ -130,21 +144,10 @@ export default async function DiretorioPage() {
                     comunidades={comunidades}
                     defaultValue={contato.comunidade_id ?? ""}
                   />
-                  <label className={labelClass}>
-                    Segmento
-                    <select
-                      name="segmento_id"
-                      className={fieldClass}
-                      defaultValue={contato.segmento_id ?? ""}
-                    >
-                      <option value="">—</option>
-                      {segmentos.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <SegmentoSelect
+                    segmentos={segmentos}
+                    defaultValue={contato.segmento_id ?? ""}
+                  />
                   <div className="flex flex-wrap gap-2 sm:col-span-2">
                     <button type="submit" className={secondaryBtnClass}>
                       Salvar
