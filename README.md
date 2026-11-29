@@ -26,6 +26,7 @@ Declare e preencha no Cursor (Secrets / bind do app):
 | Variável | Uso |
 | --- | --- |
 | `AUTH_SECRET` | Segredo de sessão do Auth.js (obrigatório em produção) |
+| `AUTH_URL` | Origem pública do app (ex.: `https://anuario-psjc.apps.grok.bot`) |
 | `AUTH_GOOGLE_ID` ou `GOOGLE_CLIENT_ID` | Client ID OAuth Google |
 | `AUTH_GOOGLE_SECRET` ou `GOOGLE_CLIENT_SECRET` | Client Secret OAuth Google |
 | `ADMIN_EMAILS` | Lista separada por vírgula de e-mails gestores |
@@ -35,7 +36,9 @@ Declare e preencha no Cursor (Secrets / bind do app):
 ### Google Cloud Console
 
 1. Crie um cliente OAuth 2.0 (tipo Web).
-2. Authorized redirect URI: `https://<seu-slug>.cursor.app/api/auth/callback/google` (e `http://localhost:3000/api/auth/callback/google` para local).
+2. Authorized redirect URI (obrigatório o host público do app):
+   - `https://anuario-psjc.apps.grok.bot/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (local)
 3. Cole ID/secret nos segredos do app e republiche.
 
 ### ADMIN_EMAILS

@@ -6,6 +6,16 @@ import {
 } from "@/lib/auth-config";
 import { sql } from "@/lib/db";
 
+/**
+ * Cursor Apps serve a public host (*.apps.grok.bot) while Vercel sets
+ * VERCEL_URL to the internal deployment host. Auth.js prefers that internal
+ * host unless AUTH_URL points at the public origin — wrong callback breaks Google.
+ */
+const PUBLIC_APP_ORIGIN = "https://anuario-psjc.apps.grok.bot";
+if (!process.env.AUTH_URL?.trim() && process.env.VERCEL) {
+  process.env.AUTH_URL = PUBLIC_APP_ORIGIN;
+}
+
 const googleId =
   process.env.AUTH_GOOGLE_ID?.trim() ||
   process.env.GOOGLE_CLIENT_ID?.trim() ||
@@ -65,11 +75,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return false;
       }
       if (account?.provider === "google") {
-        await upsertAdminUser({
-          email,
-          nome: user.name ?? null,
-          googleSubject: account.providerAccountId ?? null,
-        });
+        try {
+          await upsertAdminUser({
+            email,
+            nome: user.name ?? null,
+            googleSubject: account.providerAccountId ?? null,
+          });
+        } catch (error) {
+          console.error("upsertAdminUser failed", error);
+          return false;
+        }
       }
       return true;
     },
