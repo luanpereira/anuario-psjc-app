@@ -4,6 +4,7 @@ import {
   updatePagina,
 } from "@/app/actions/conteudo";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
+import { HomologadoBanner } from "@/app/admin/(dashboard)/fields";
 import {
   dangerBtnClass,
   fieldClass,
@@ -11,13 +12,15 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
-import { getEdicaoCorrente, listPaginasConteudo } from "@/lib/data";
+import { listPaginasConteudo } from "@/lib/data";
+import { getEdicaoTrabalho } from "@/lib/edicao-context";
 
 export const metadata = { title: "Páginas" };
 export const dynamic = "force-dynamic";
 
 export default async function PaginasPage() {
-  const edicao = await getEdicaoCorrente();
+  const edicao = await getEdicaoTrabalho();
+  const locked = edicao?.status === "homologado";
   const paginas = edicao ? await listPaginasConteudo(edicao.id) : [];
 
   return (
@@ -29,36 +32,39 @@ export default async function PaginasPage() {
       <p className="mt-2 text-ink-muted">
         Textos da edição {edicao?.ano ?? "—"}.
       </p>
+      <HomologadoBanner show={locked} />
 
       <section className="mt-8 rounded-lg border border-line bg-white/80 p-5">
         <h2 className="text-lg font-semibold text-ink">Nova página</h2>
         <form action={createPagina} className="mt-4 grid gap-3">
-          <label className={labelClass}>
-            Título
-            <input name="titulo" required className={fieldClass} />
-          </label>
-          <label className={labelClass}>
-            Corpo
-            <textarea name="corpo" rows={6} className={fieldClass} />
-          </label>
-          <div className="flex flex-wrap items-end gap-4">
+          <fieldset disabled={locked} className="contents">
             <label className={labelClass}>
-              Ordem
-              <input
-                name="ordem"
-                type="number"
-                defaultValue={0}
-                className={fieldClass}
-              />
+              Título
+              <input name="titulo" required className={fieldClass} />
             </label>
-            <label className="flex items-center gap-2 text-sm text-ink">
-              <input name="visivel" type="checkbox" defaultChecked />
-              Visível na home
+            <label className={labelClass}>
+              Corpo
+              <textarea name="corpo" rows={6} className={fieldClass} />
             </label>
-            <button type="submit" className={primaryBtnClass}>
-              Adicionar
-            </button>
-          </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className={labelClass}>
+                Ordem
+                <input
+                  name="ordem"
+                  type="number"
+                  defaultValue={0}
+                  className={fieldClass}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-sm text-ink">
+                <input name="visivel" type="checkbox" defaultChecked />
+                Visível na home
+              </label>
+              <button type="submit" className={primaryBtnClass}>
+                Adicionar
+              </button>
+            </div>
+          </fieldset>
         </form>
       </section>
 
@@ -76,54 +82,58 @@ export default async function PaginasPage() {
                 {!pagina.visivel ? " · oculta" : ""}
               </summary>
               <form action={updatePagina} className="mt-4 grid gap-3">
-                <input type="hidden" name="id" value={pagina.id} />
-                <label className={labelClass}>
-                  Título
-                  <input
-                    name="titulo"
-                    required
-                    defaultValue={pagina.titulo}
-                    className={fieldClass}
-                  />
-                </label>
-                <label className={labelClass}>
-                  Corpo
-                  <textarea
-                    name="corpo"
-                    rows={6}
-                    defaultValue={pagina.corpo}
-                    className={fieldClass}
-                  />
-                </label>
-                <div className="flex flex-wrap items-end gap-4">
+                <fieldset disabled={locked} className="contents">
+                  <input type="hidden" name="id" value={pagina.id} />
                   <label className={labelClass}>
-                    Ordem
+                    Título
                     <input
-                      name="ordem"
-                      type="number"
-                      defaultValue={pagina.ordem}
+                      name="titulo"
+                      required
+                      defaultValue={pagina.titulo}
                       className={fieldClass}
                     />
                   </label>
-                  <label className="flex items-center gap-2 text-sm text-ink">
-                    <input
-                      name="visivel"
-                      type="checkbox"
-                      defaultChecked={pagina.visivel}
+                  <label className={labelClass}>
+                    Corpo
+                    <textarea
+                      name="corpo"
+                      rows={6}
+                      defaultValue={pagina.corpo}
+                      className={fieldClass}
                     />
-                    Visível na home
                   </label>
-                  <button type="submit" className={secondaryBtnClass}>
-                    Salvar
+                  <div className="flex flex-wrap items-end gap-4">
+                    <label className={labelClass}>
+                      Ordem
+                      <input
+                        name="ordem"
+                        type="number"
+                        defaultValue={pagina.ordem}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-ink">
+                      <input
+                        name="visivel"
+                        type="checkbox"
+                        defaultChecked={pagina.visivel}
+                      />
+                      Visível na home
+                    </label>
+                    <button type="submit" className={secondaryBtnClass}>
+                      Salvar
+                    </button>
+                  </div>
+                </fieldset>
+              </form>
+              {!locked && (
+                <form action={deletePagina} className="mt-3">
+                  <input type="hidden" name="id" value={pagina.id} />
+                  <button type="submit" className={dangerBtnClass}>
+                    Excluir
                   </button>
-                </div>
-              </form>
-              <form action={deletePagina} className="mt-3">
-                <input type="hidden" name="id" value={pagina.id} />
-                <button type="submit" className={dangerBtnClass}>
-                  Excluir
-                </button>
-              </form>
+                </form>
+              )}
             </details>
           ))
         )}

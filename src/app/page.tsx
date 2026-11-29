@@ -1,6 +1,11 @@
 import Link from "next/link";
 import {
-  getEdicaoCorrente,
+  formatHorarioRange,
+  formatRegraLabel,
+  gradeTipoLabel,
+  parseRegraTokens,
+} from "@/lib/catalog";
+import {
   getParoquia,
   listComunidades,
   listContatosDiretorio,
@@ -9,6 +14,7 @@ import {
   listPaginasPublicas,
   usingLocalDatabase,
 } from "@/lib/data";
+import { getEdicaoPublica } from "@/lib/edicao-context";
 
 // Consulta o banco em runtime (migrações rodam depois do `next build` no host).
 export const dynamic = "force-dynamic";
@@ -16,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const [paroquia, edicao, comunidades] = await Promise.all([
     getParoquia(),
-    getEdicaoCorrente(),
+    getEdicaoPublica(),
     listComunidades(),
   ]);
 
@@ -30,7 +36,7 @@ export default async function HomePage() {
     : [[], [], [], []];
 
   const statusLabel =
-    edicao?.status === "publicado" ? "Publicada" : "Em rascunho";
+    edicao?.status === "homologado" ? "Homologada" : "Aberta";
 
   return (
     <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
@@ -71,7 +77,7 @@ export default async function HomePage() {
         <div className="animate-fade-up-delay-2 mt-10 flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-2 rounded-md border border-line bg-white/70 px-3 py-1.5 text-sm text-ink">
             <span
-              className={`h-2 w-2 rounded-full ${edicao?.status === "publicado" ? "bg-brand-soft" : "bg-accent"}`}
+              className={`h-2 w-2 rounded-full ${edicao?.status === "homologado" ? "bg-brand-soft" : "bg-accent"}`}
             />
             Edição {edicao?.ano ?? "—"} · {statusLabel}
           </span>
@@ -137,18 +143,26 @@ export default async function HomePage() {
               Missas e reuniões recorrentes.
             </p>
             <ul className="mt-5 space-y-3">
-              {grades.map((g) => (
-                <li key={g.id} className="border-b border-line/60 py-2 text-ink">
-                  <p className="font-medium">
-                    {g.tipo === "missa" ? "Missa" : "Reunião"} · {g.titulo}
-                  </p>
-                  <p className="text-sm text-ink-muted">
-                    {[g.regra, g.horario, g.local, g.comunidade_nome]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </li>
-              ))}
+              {grades.map((g) => {
+                const regra =
+                  formatRegraLabel(parseRegraTokens(g.regra)) || g.regra;
+                const horario = formatHorarioRange(g.horario, g.horario_fim);
+                return (
+                  <li
+                    key={g.id}
+                    className="border-b border-line/60 py-2 text-ink"
+                  >
+                    <p className="font-medium">
+                      {gradeTipoLabel(g.tipo)} · {g.titulo}
+                    </p>
+                    <p className="text-sm text-ink-muted">
+                      {[regra, horario, g.local, g.comunidade_nome]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
@@ -170,7 +184,11 @@ export default async function HomePage() {
                     · {e.titulo}
                   </p>
                   <p className="text-sm text-ink-muted">
-                    {[e.horario, e.local, e.comunidade_nome]
+                    {[
+                      formatHorarioRange(e.horario, e.horario_fim),
+                      e.local,
+                      e.comunidade_nome ?? "Paroquial",
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
