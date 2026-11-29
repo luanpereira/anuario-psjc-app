@@ -1,8 +1,13 @@
 import {
+  GRADE_TIPOS,
+  HORARIOS_COMUNS,
+  PAPEIS_DIRETORIO,
   REGRA_DIAS,
   REGRA_EXTRA,
+  REGRA_FAIXAS,
   REGRA_ORDINAIS,
-  PAPEIS_DIRETORIO,
+  TITULOS_EVENTO,
+  TITULOS_GRADE,
 } from "@/lib/catalog";
 import { fieldClass, labelClass } from "@/app/admin/(dashboard)/form-styles";
 
@@ -26,7 +31,10 @@ export function PapelSelect({
   disabled?: boolean;
 }) {
   const options = [...PAPEIS_DIRETORIO];
-  if (defaultValue && !options.includes(defaultValue as (typeof options)[number])) {
+  if (
+    defaultValue &&
+    !options.includes(defaultValue as (typeof options)[number])
+  ) {
     options.unshift(defaultValue as (typeof options)[number]);
   }
   return (
@@ -49,6 +57,127 @@ export function PapelSelect({
   );
 }
 
+export function TelefoneInput({
+  name = "telefone",
+  defaultValue = "",
+  disabled = false,
+}: {
+  name?: string;
+  defaultValue?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={labelClass}>
+      Telefone
+      <input
+        name={name}
+        type="tel"
+        inputMode="numeric"
+        placeholder="(98) 90000-0000"
+        defaultValue={defaultValue}
+        disabled={disabled}
+        className={fieldClass}
+      />
+    </label>
+  );
+}
+
+export function GradeTipoSelect({
+  name = "tipo",
+  defaultValue = "missa",
+  disabled = false,
+}: {
+  name?: string;
+  defaultValue?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={labelClass}>
+      Tipo
+      <select
+        name={name}
+        className={fieldClass}
+        defaultValue={defaultValue}
+        disabled={disabled}
+      >
+        {GRADE_TIPOS.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function TituloInput({
+  name = "titulo",
+  defaultValue = "",
+  suggestions,
+  listId,
+  required = false,
+  disabled = false,
+}: {
+  name?: string;
+  defaultValue?: string;
+  suggestions: readonly string[];
+  listId: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={labelClass}>
+      Título
+      <input
+        name={name}
+        required={required}
+        list={listId}
+        defaultValue={defaultValue}
+        disabled={disabled}
+        className={fieldClass}
+        autoComplete="off"
+      />
+      <datalist id={listId}>
+        {suggestions.map((titulo) => (
+          <option key={titulo} value={titulo} />
+        ))}
+      </datalist>
+    </label>
+  );
+}
+
+export function TituloGradeInput(props: {
+  defaultValue?: string;
+  listId: string;
+  disabled?: boolean;
+}) {
+  return (
+    <TituloInput
+      suggestions={TITULOS_GRADE}
+      required
+      listId={props.listId}
+      defaultValue={props.defaultValue}
+      disabled={props.disabled}
+    />
+  );
+}
+
+export function TituloEventoInput(props: {
+  defaultValue?: string;
+  listId: string;
+  disabled?: boolean;
+}) {
+  return (
+    <TituloInput
+      suggestions={TITULOS_EVENTO}
+      required
+      listId={props.listId}
+      defaultValue={props.defaultValue}
+      disabled={props.disabled}
+    />
+  );
+}
+
 export function RegraMultiSelect({
   selected = [],
   disabled = false,
@@ -60,12 +189,34 @@ export function RegraMultiSelect({
   return (
     <fieldset className="sm:col-span-2" disabled={disabled}>
       <legend className={labelClass}>Regra</legend>
-      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+      <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="mb-1 text-xs text-ink-muted">Ordem</p>
           <div className="flex flex-wrap gap-2">
             {REGRA_ORDINAIS.map((opt) => (
-              <label key={opt} className="flex items-center gap-1.5 text-sm text-ink">
+              <label
+                key={opt}
+                className="flex items-center gap-1.5 text-sm text-ink"
+              >
+                <input
+                  type="checkbox"
+                  name="regra"
+                  value={opt}
+                  defaultChecked={set.has(opt)}
+                />
+                {opt}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-1 text-xs text-ink-muted">Faixa</p>
+          <div className="flex flex-wrap gap-2">
+            {REGRA_FAIXAS.map((opt) => (
+              <label
+                key={opt}
+                className="flex items-center gap-1.5 text-sm text-ink"
+              >
                 <input
                   type="checkbox"
                   name="regra"
@@ -81,7 +232,10 @@ export function RegraMultiSelect({
           <p className="mb-1 text-xs text-ink-muted">Dia</p>
           <div className="flex flex-wrap gap-2">
             {REGRA_DIAS.map((opt) => (
-              <label key={opt} className="flex items-center gap-1.5 text-sm text-ink">
+              <label
+                key={opt}
+                className="flex items-center gap-1.5 text-sm text-ink"
+              >
                 <input
                   type="checkbox"
                   name="regra"
@@ -97,7 +251,10 @@ export function RegraMultiSelect({
           <p className="mb-1 text-xs text-ink-muted">Extra</p>
           <div className="flex flex-wrap gap-2">
             {REGRA_EXTRA.map((opt) => (
-              <label key={opt} className="flex items-center gap-1.5 text-sm text-ink">
+              <label
+                key={opt}
+                className="flex items-center gap-1.5 text-sm text-ink"
+              >
                 <input
                   type="checkbox"
                   name="regra"
@@ -114,32 +271,74 @@ export function RegraMultiSelect({
   );
 }
 
+function normalizeTime(value: string): string {
+  return /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : "";
+}
+
 export function HorarioInput({
   name = "horario",
+  label = "Horário",
   defaultValue = "",
   required = false,
   disabled = false,
 }: {
   name?: string;
+  label?: string;
   defaultValue?: string;
   required?: boolean;
   disabled?: boolean;
 }) {
-  const normalized = /^\d{2}:\d{2}/.test(defaultValue)
-    ? defaultValue.slice(0, 5)
-    : "";
+  const normalized = normalizeTime(defaultValue);
+  const listId = `${name}-comuns`;
   return (
     <label className={labelClass}>
-      Horário
+      {label}
       <input
         name={name}
         type="time"
+        step={300}
         required={required}
+        list={listId}
         defaultValue={normalized}
         disabled={disabled}
         className={fieldClass}
       />
+      <datalist id={listId}>
+        {HORARIOS_COMUNS.map((h) => (
+          <option key={h} value={h} />
+        ))}
+      </datalist>
     </label>
+  );
+}
+
+export function HorarioRangeInputs({
+  inicioDefault = "",
+  fimDefault = "",
+  required = false,
+  disabled = false,
+}: {
+  inicioDefault?: string;
+  fimDefault?: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <>
+      <HorarioInput
+        name="horario"
+        label="Horário início"
+        defaultValue={inicioDefault}
+        required={required}
+        disabled={disabled}
+      />
+      <HorarioInput
+        name="horario_fim"
+        label="Horário fim"
+        defaultValue={fimDefault}
+        disabled={disabled}
+      />
+    </>
   );
 }
 
@@ -166,6 +365,7 @@ export function LocalInput({
         disabled={disabled}
         className={fieldClass}
         autoComplete="off"
+        placeholder="Ex.: Igreja Matriz, Salão Paroquial…"
       />
       <datalist id={listId}>
         {suggestions.map((nome) => (

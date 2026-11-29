@@ -8,6 +8,7 @@ import {
   ComunidadeSelect,
   HomologadoBanner,
   PapelSelect,
+  TelefoneInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
   dangerBtnClass,
@@ -55,10 +56,7 @@ export default async function DiretorioPage() {
               <input name="nome" required className={fieldClass} />
             </label>
             <PapelSelect />
-            <label className={labelClass}>
-              Telefone
-              <input name="telefone" className={fieldClass} />
-            </label>
+            <TelefoneInput />
             <label className={labelClass}>
               Ordem
               <input
@@ -118,14 +116,7 @@ export default async function DiretorioPage() {
                     />
                   </label>
                   <PapelSelect defaultValue={contato.papel ?? ""} />
-                  <label className={labelClass}>
-                    Telefone
-                    <input
-                      name="telefone"
-                      defaultValue={contato.telefone ?? ""}
-                      className={fieldClass}
-                    />
-                  </label>
+                  <TelefoneInput defaultValue={contato.telefone ?? ""} />
                   <label className={labelClass}>
                     Ordem
                     <input

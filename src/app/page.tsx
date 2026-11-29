@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { formatRegraLabel, parseRegraTokens } from "@/lib/catalog";
+import {
+  formatHorarioRange,
+  formatRegraLabel,
+  gradeTipoLabel,
+  parseRegraTokens,
+} from "@/lib/catalog";
 import {
   getParoquia,
   listComunidades,
@@ -141,16 +146,17 @@ export default async function HomePage() {
               {grades.map((g) => {
                 const regra =
                   formatRegraLabel(parseRegraTokens(g.regra)) || g.regra;
+                const horario = formatHorarioRange(g.horario, g.horario_fim);
                 return (
                   <li
                     key={g.id}
                     className="border-b border-line/60 py-2 text-ink"
                   >
                     <p className="font-medium">
-                      {g.tipo === "missa" ? "Missa" : "Reunião"} · {g.titulo}
+                      {gradeTipoLabel(g.tipo)} · {g.titulo}
                     </p>
                     <p className="text-sm text-ink-muted">
-                      {[regra, g.horario, g.local, g.comunidade_nome]
+                      {[regra, horario, g.local, g.comunidade_nome]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
@@ -179,7 +185,7 @@ export default async function HomePage() {
                   </p>
                   <p className="text-sm text-ink-muted">
                     {[
-                      e.horario,
+                      formatHorarioRange(e.horario, e.horario_fim),
                       e.local,
                       e.comunidade_nome ?? "Paroquial",
                     ]

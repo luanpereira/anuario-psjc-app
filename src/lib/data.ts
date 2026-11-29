@@ -128,10 +128,11 @@ export type ContatoDiretorio = {
 export type GradeRecorrente = {
   id: string;
   edicao_id: string;
-  tipo: "missa" | "reuniao";
+  tipo: "missa" | "celebracao" | "reuniao" | "adoracao" | "encontro";
   titulo: string;
   regra: string;
   horario: string;
+  horario_fim: string;
   local: string | null;
   comunidade_id: string | null;
   segmento_id: string | null;
@@ -150,6 +151,7 @@ export type Evento = {
   data_inicio: string;
   data_fim: string | null;
   horario: string;
+  horario_fim: string;
   local: string | null;
   comunidade_id: string | null;
   segmento_id: string | null;
@@ -186,7 +188,8 @@ export async function listGradesRecorrentes(
   edicaoId: string,
 ): Promise<GradeRecorrente[]> {
   return sql<GradeRecorrente>(
-    `select g.id, g.edicao_id, g.tipo, g.titulo, g.regra, g.horario, g.local,
+    `select g.id, g.edicao_id, g.tipo, g.titulo, g.regra, g.horario,
+            coalesce(g.horario_fim, '') as horario_fim, g.local,
             g.comunidade_id, g.segmento_id, g.celebrante, g.observacoes, g.ordem,
             co.nome as comunidade_nome, s.nome as segmento_nome
      from grade_recorrente g
@@ -203,7 +206,8 @@ export async function listEventos(edicaoId: string): Promise<Evento[]> {
     `select e.id, e.edicao_id, e.titulo, e.descricao,
             e.data_inicio::text as data_inicio,
             e.data_fim::text as data_fim,
-            e.horario, e.local, e.comunidade_id, e.segmento_id, e.ordem,
+            e.horario, coalesce(e.horario_fim, '') as horario_fim, e.local,
+            e.comunidade_id, e.segmento_id, e.ordem,
             co.nome as comunidade_nome, s.nome as segmento_nome
      from evento e
      left join comunidade co on co.id = e.comunidade_id

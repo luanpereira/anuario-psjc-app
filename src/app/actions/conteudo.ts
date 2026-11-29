@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { emptyToNull, formInt, requireAdmin } from "@/lib/admin";
 import {
+  normalizeTelefone,
+  parseGradeTipo,
   REGRA_OPCOES,
   serializeRegraTokens,
 } from "@/lib/catalog";
@@ -64,7 +66,7 @@ export async function createContato(formData: FormData) {
       edicaoId,
       String(formData.get("nome") ?? "").trim(),
       emptyToNull(formData.get("papel")),
-      emptyToNull(formData.get("telefone")),
+      normalizeTelefone(String(formData.get("telefone") ?? "")),
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
@@ -87,7 +89,7 @@ export async function updateContato(formData: FormData) {
       id,
       String(formData.get("nome") ?? "").trim(),
       emptyToNull(formData.get("papel")),
-      emptyToNull(formData.get("telefone")),
+      normalizeTelefone(String(formData.get("telefone") ?? "")),
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
@@ -110,20 +112,20 @@ export async function deleteContato(formData: FormData) {
 export async function createGrade(formData: FormData) {
   await requireAdmin();
   const edicaoId = await currentEdicaoId();
-  const tipo = String(formData.get("tipo") ?? "missa");
   const local = emptyToNull(formData.get("local"));
   await rememberLocal(local);
   await sql(
     `insert into grade_recorrente
-      (edicao_id, tipo, titulo, regra, horario, local, comunidade_id,
+      (edicao_id, tipo, titulo, regra, horario, horario_fim, local, comunidade_id,
        segmento_id, celebrante, observacoes, ordem)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     [
       edicaoId,
-      tipo === "reuniao" ? "reuniao" : "missa",
+      parseGradeTipo(formData.get("tipo")),
       String(formData.get("titulo") ?? "").trim(),
       parseRegra(formData),
       parseHorario(formData.get("horario")),
+      parseHorario(formData.get("horario_fim")),
       local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
@@ -140,21 +142,21 @@ export async function updateGrade(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
-  const tipo = String(formData.get("tipo") ?? "missa");
   const local = emptyToNull(formData.get("local"));
   await rememberLocal(local);
   await sql(
     `update grade_recorrente
-     set tipo = $2, titulo = $3, regra = $4, horario = $5, local = $6,
-         comunidade_id = $7, segmento_id = $8, celebrante = $9,
-         observacoes = $10, ordem = $11
+     set tipo = $2, titulo = $3, regra = $4, horario = $5, horario_fim = $6,
+         local = $7, comunidade_id = $8, segmento_id = $9, celebrante = $10,
+         observacoes = $11, ordem = $12
      where id = $1`,
     [
       id,
-      tipo === "reuniao" ? "reuniao" : "missa",
+      parseGradeTipo(formData.get("tipo")),
       String(formData.get("titulo") ?? "").trim(),
       parseRegra(formData),
       parseHorario(formData.get("horario")),
+      parseHorario(formData.get("horario_fim")),
       local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
@@ -184,9 +186,9 @@ export async function createEvento(formData: FormData) {
   await rememberLocal(local);
   await sql(
     `insert into evento
-      (edicao_id, titulo, descricao, data_inicio, data_fim, horario, local,
-       comunidade_id, segmento_id, ordem)
-     values ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10)`,
+      (edicao_id, titulo, descricao, data_inicio, data_fim, horario, horario_fim,
+       local, comunidade_id, segmento_id, ordem)
+     values ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9, $10, $11)`,
     [
       edicaoId,
       String(formData.get("titulo") ?? "").trim(),
@@ -194,6 +196,7 @@ export async function createEvento(formData: FormData) {
       String(formData.get("data_inicio") ?? "").trim(),
       emptyToNull(formData.get("data_fim")),
       parseHorario(formData.get("horario"), true),
+      parseHorario(formData.get("horario_fim")),
       local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
@@ -213,8 +216,8 @@ export async function updateEvento(formData: FormData) {
   await sql(
     `update evento
      set titulo = $2, descricao = $3, data_inicio = $4::date,
-         data_fim = $5::date, horario = $6, local = $7,
-         comunidade_id = $8, segmento_id = $9, ordem = $10
+         data_fim = $5::date, horario = $6, horario_fim = $7, local = $8,
+         comunidade_id = $9, segmento_id = $10, ordem = $11
      where id = $1`,
     [
       id,
@@ -223,6 +226,7 @@ export async function updateEvento(formData: FormData) {
       String(formData.get("data_inicio") ?? "").trim(),
       emptyToNull(formData.get("data_fim")),
       parseHorario(formData.get("horario"), true),
+      parseHorario(formData.get("horario_fim")),
       local,
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),

@@ -7,8 +7,9 @@ import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
   ComunidadeSelect,
   HomologadoBanner,
-  HorarioInput,
+  HorarioRangeInputs,
   LocalInput,
+  TituloEventoInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
   dangerBtnClass,
@@ -17,6 +18,7 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
+import { formatHorarioRange } from "@/lib/catalog";
 import {
   listComunidades,
   listEventos,
@@ -53,10 +55,9 @@ export default async function EventosPage() {
         <h2 className="text-lg font-semibold text-ink">Novo evento</h2>
         <form action={createEvento} className="mt-4 grid gap-3 sm:grid-cols-2">
           <fieldset disabled={locked} className="contents">
-            <label className={`sm:col-span-2 ${labelClass}`}>
-              Título
-              <input name="titulo" required className={fieldClass} />
-            </label>
+            <div className="sm:col-span-2">
+              <TituloEventoInput listId="titulos-novo-evento" />
+            </div>
             <label className={labelClass}>
               Data início
               <input
@@ -70,7 +71,7 @@ export default async function EventosPage() {
               Data fim
               <input name="data_fim" type="date" className={fieldClass} />
             </label>
-            <HorarioInput required />
+            <HorarioRangeInputs required />
             <LocalInput suggestions={locais} listId="locais-novo-evento" />
             <ComunidadeSelect
               comunidades={comunidades}
@@ -113,110 +114,117 @@ export default async function EventosPage() {
         {eventos.length === 0 ? (
           <p className="text-sm text-ink-muted">Nenhum evento cadastrado.</p>
         ) : (
-          eventos.map((evento) => (
-            <details
-              key={evento.id}
-              className="rounded-lg border border-line bg-white/80 p-4"
-            >
-              <summary className="cursor-pointer font-medium text-ink">
-                {evento.data_inicio} · {evento.titulo}
-                {evento.horario ? ` · ${evento.horario}` : ""}
-              </summary>
-              <form
-                action={updateEvento}
-                className="mt-4 grid gap-3 sm:grid-cols-2"
+          eventos.map((evento) => {
+            const horario = formatHorarioRange(
+              evento.horario,
+              evento.horario_fim,
+            );
+            return (
+              <details
+                key={evento.id}
+                className="rounded-lg border border-line bg-white/80 p-4"
               >
-                <fieldset disabled={locked} className="contents">
-                  <input type="hidden" name="id" value={evento.id} />
-                  <label className={`sm:col-span-2 ${labelClass}`}>
-                    Título
-                    <input
-                      name="titulo"
+                <summary className="cursor-pointer font-medium text-ink">
+                  {evento.data_inicio} · {evento.titulo}
+                  {horario ? ` · ${horario}` : ""}
+                </summary>
+                <form
+                  action={updateEvento}
+                  className="mt-4 grid gap-3 sm:grid-cols-2"
+                >
+                  <fieldset disabled={locked} className="contents">
+                    <input type="hidden" name="id" value={evento.id} />
+                    <div className="sm:col-span-2">
+                      <TituloEventoInput
+                        defaultValue={evento.titulo}
+                        listId={`titulos-evento-${evento.id}`}
+                      />
+                    </div>
+                    <label className={labelClass}>
+                      Data início
+                      <input
+                        name="data_inicio"
+                        type="date"
+                        required
+                        defaultValue={evento.data_inicio}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Data fim
+                      <input
+                        name="data_fim"
+                        type="date"
+                        defaultValue={evento.data_fim ?? ""}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <HorarioRangeInputs
+                      inicioDefault={evento.horario}
+                      fimDefault={evento.horario_fim}
                       required
-                      defaultValue={evento.titulo}
-                      className={fieldClass}
                     />
-                  </label>
-                  <label className={labelClass}>
-                    Data início
-                    <input
-                      name="data_inicio"
-                      type="date"
-                      required
-                      defaultValue={evento.data_inicio}
-                      className={fieldClass}
+                    <LocalInput
+                      defaultValue={evento.local ?? ""}
+                      suggestions={locais}
+                      listId={`locais-evento-${evento.id}`}
                     />
-                  </label>
-                  <label className={labelClass}>
-                    Data fim
-                    <input
-                      name="data_fim"
-                      type="date"
-                      defaultValue={evento.data_fim ?? ""}
-                      className={fieldClass}
+                    <ComunidadeSelect
+                      comunidades={comunidades}
+                      defaultValue={evento.comunidade_id ?? ""}
+                      emptyLabel="Paroquial"
                     />
-                  </label>
-                  <HorarioInput defaultValue={evento.horario} required />
-                  <LocalInput
-                    defaultValue={evento.local ?? ""}
-                    suggestions={locais}
-                    listId={`locais-evento-${evento.id}`}
-                  />
-                  <ComunidadeSelect
-                    comunidades={comunidades}
-                    defaultValue={evento.comunidade_id ?? ""}
-                    emptyLabel="Paroquial"
-                  />
-                  <label className={labelClass}>
-                    Segmento
-                    <select
-                      name="segmento_id"
-                      className={fieldClass}
-                      defaultValue={evento.segmento_id ?? ""}
-                    >
-                      <option value="">—</option>
-                      {segmentos.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={`sm:col-span-2 ${labelClass}`}>
-                    Descrição
-                    <textarea
-                      name="descricao"
-                      rows={2}
-                      defaultValue={evento.descricao ?? ""}
-                      className={fieldClass}
-                    />
-                  </label>
-                  <label className={labelClass}>
-                    Ordem
-                    <input
-                      name="ordem"
-                      type="number"
-                      defaultValue={evento.ordem}
-                      className={fieldClass}
-                    />
-                  </label>
-                  <div className="flex items-end">
-                    <button type="submit" className={secondaryBtnClass}>
-                      Salvar
-                    </button>
-                  </div>
-                </fieldset>
-              </form>
-              {!locked && (
-                <form action={deleteEvento} className="mt-3">
-                  <input type="hidden" name="id" value={evento.id} />
-                  <button type="submit" className={dangerBtnClass}>
-                    Excluir
-                  </button>
+                    <label className={labelClass}>
+                      Segmento
+                      <select
+                        name="segmento_id"
+                        className={fieldClass}
+                        defaultValue={evento.segmento_id ?? ""}
+                      >
+                        <option value="">—</option>
+                        {segmentos.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={`sm:col-span-2 ${labelClass}`}>
+                      Descrição
+                      <textarea
+                        name="descricao"
+                        rows={2}
+                        defaultValue={evento.descricao ?? ""}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Ordem
+                      <input
+                        name="ordem"
+                        type="number"
+                        defaultValue={evento.ordem}
+                        className={fieldClass}
+                      />
+                    </label>
+                    <div className="flex items-end">
+                      <button type="submit" className={secondaryBtnClass}>
+                        Salvar
+                      </button>
+                    </div>
+                  </fieldset>
                 </form>
-              )}
-            </details>
-          ))
+                {!locked && (
+                  <form action={deleteEvento} className="mt-3">
+                    <input type="hidden" name="id" value={evento.id} />
+                    <button type="submit" className={dangerBtnClass}>
+                      Excluir
+                    </button>
+                  </form>
+                )}
+              </details>
+            );
+          })
         )}
       </section>
     </div>

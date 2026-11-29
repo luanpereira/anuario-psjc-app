@@ -7,10 +7,12 @@ import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
   CelebranteSelect,
   ComunidadeSelect,
+  GradeTipoSelect,
   HomologadoBanner,
-  HorarioInput,
+  HorarioRangeInputs,
   LocalInput,
   RegraMultiSelect,
+  TituloGradeInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
   dangerBtnClass,
@@ -19,7 +21,12 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
-import { formatRegraLabel, parseRegraTokens } from "@/lib/catalog";
+import {
+  formatHorarioRange,
+  formatRegraLabel,
+  gradeTipoLabel,
+  parseRegraTokens,
+} from "@/lib/catalog";
 import {
   listCelebrantes,
   listComunidades,
@@ -59,19 +66,10 @@ export default async function GradesPage() {
         <h2 className="text-lg font-semibold text-ink">Nova grade</h2>
         <form action={createGrade} className="mt-4 grid gap-3 sm:grid-cols-2">
           <fieldset disabled={locked} className="contents">
-            <label className={labelClass}>
-              Tipo
-              <select name="tipo" className={fieldClass} defaultValue="missa">
-                <option value="missa">Missa</option>
-                <option value="reuniao">Reunião</option>
-              </select>
-            </label>
-            <label className={labelClass}>
-              Título
-              <input name="titulo" required className={fieldClass} />
-            </label>
+            <GradeTipoSelect />
+            <TituloGradeInput listId="titulos-nova-grade" />
             <RegraMultiSelect />
-            <HorarioInput />
+            <HorarioRangeInputs />
             <LocalInput suggestions={locais} listId="locais-nova-grade" />
             <CelebranteSelect options={celebrantes} />
             <ComunidadeSelect comunidades={comunidades} />
@@ -115,14 +113,15 @@ export default async function GradesPage() {
           grades.map((grade) => {
             const tokens = parseRegraTokens(grade.regra);
             const regraLabel = formatRegraLabel(tokens) || grade.regra;
+            const horario = formatHorarioRange(grade.horario, grade.horario_fim);
             return (
               <details
                 key={grade.id}
                 className="rounded-lg border border-line bg-white/80 p-4"
               >
                 <summary className="cursor-pointer font-medium text-ink">
-                  {grade.tipo === "missa" ? "Missa" : "Reunião"} · {grade.titulo}
-                  {grade.horario ? ` · ${grade.horario}` : ""}
+                  {gradeTipoLabel(grade.tipo)} · {grade.titulo}
+                  {horario ? ` · ${horario}` : ""}
                   {regraLabel ? ` · ${regraLabel}` : ""}
                 </summary>
                 <form
@@ -131,28 +130,16 @@ export default async function GradesPage() {
                 >
                   <fieldset disabled={locked} className="contents">
                     <input type="hidden" name="id" value={grade.id} />
-                    <label className={labelClass}>
-                      Tipo
-                      <select
-                        name="tipo"
-                        className={fieldClass}
-                        defaultValue={grade.tipo}
-                      >
-                        <option value="missa">Missa</option>
-                        <option value="reuniao">Reunião</option>
-                      </select>
-                    </label>
-                    <label className={labelClass}>
-                      Título
-                      <input
-                        name="titulo"
-                        required
-                        defaultValue={grade.titulo}
-                        className={fieldClass}
-                      />
-                    </label>
+                    <GradeTipoSelect defaultValue={grade.tipo} />
+                    <TituloGradeInput
+                      defaultValue={grade.titulo}
+                      listId={`titulos-grade-${grade.id}`}
+                    />
                     <RegraMultiSelect selected={tokens} />
-                    <HorarioInput defaultValue={grade.horario} />
+                    <HorarioRangeInputs
+                      inicioDefault={grade.horario}
+                      fimDefault={grade.horario_fim}
+                    />
                     <LocalInput
                       defaultValue={grade.local ?? ""}
                       suggestions={locais}
