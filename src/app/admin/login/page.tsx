@@ -1,8 +1,4 @@
 import Link from "next/link";
-import {
-  adminAllowlistConfigured,
-  googleAuthConfigured,
-} from "@/lib/auth-config";
 import { signInWithGoogle } from "@/app/actions/auth";
 
 export const metadata = {
@@ -15,9 +11,6 @@ type Props = {
 
 export default async function AdminLoginPage({ searchParams }: Props) {
   const params = await searchParams;
-  const googleOn = googleAuthConfigured();
-  const allowlistOn = adminAllowlistConfigured();
-  const googleSignInReady = googleOn && allowlistOn;
 
   return (
     <div className="relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-6 py-16">
@@ -43,48 +36,20 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 
         {params.error && (
           <p className="mt-4 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
-            Não foi possível entrar. Verifique se o e-mail está na lista de
-            administradores (ADMIN_EMAILS).
+            Não foi possível entrar. Confirme se você tem permissão de gestão.
           </p>
         )}
 
-        <div className="mt-8 space-y-3">
-          {googleSignInReady ? (
-            <form action={signInWithGoogle}>
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center rounded-md bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-soft"
-              >
-                Entrar com Google
-              </button>
-            </form>
-          ) : (
-            <div className="rounded-md border border-accent/40 bg-[rgba(154,123,47,0.08)] px-4 py-3 text-sm text-ink">
-              <p className="font-semibold text-accent">
-                {!googleOn
-                  ? "Google OAuth ainda não configurado"
-                  : "Lista de administradores necessária"}
-              </p>
-              <p className="mt-1 text-ink-muted">
-                {!googleOn
-                  ? "Defina AUTH_SECRET, AUTH_GOOGLE_ID (ou GOOGLE_CLIENT_ID) e AUTH_GOOGLE_SECRET (ou GOOGLE_CLIENT_SECRET) nos segredos do app publicado."
-                  : "Defina ADMIN_EMAILS nos segredos do app (e-mails separados por vírgula) antes de liberar o login com Google."}
-              </p>
-            </div>
-          )}
+        <div className="mt-8">
+          <form action={signInWithGoogle}>
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center rounded-md bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-soft"
+            >
+              Entrar com Google
+            </button>
+          </form>
         </div>
-
-        <ul className="mt-8 space-y-2 text-xs text-ink-muted">
-          <li>
-            · Acesso apenas via Google, com e-mail na lista ADMIN_EMAILS.
-          </li>
-          <li>
-            · ADMIN_EMAILS:{" "}
-            {allowlistOn
-              ? "lista configurada (só esses e-mails entram)."
-              : "obrigatório — nenhum administrador até configurar."}
-          </li>
-        </ul>
       </div>
     </div>
   );

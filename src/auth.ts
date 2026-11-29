@@ -25,18 +25,25 @@ const googleSecret =
   process.env.GOOGLE_CLIENT_SECRET?.trim() ||
   "";
 
+/**
+ * Creates a new admin or refreshes profile fields on an existing one.
+ * Never flips ativo back to true — deactivated admins stay blocked.
+ */
 async function upsertAdminUser(params: {
   email: string;
   nome: string | null;
   googleSubject: string | null;
-}) {
-  const existing = await sql<{ id: string }>(
-    `select id from usuario where email = $1 limit 1`,
+}): Promise<string | null> {
+  const existing = await sql<{ id: string; ativo: boolean }>(
+    `select id, ativo from usuario where email = $1 limit 1`,
     [params.email.toLowerCase()],
   );
   if (existing[0]) {
+    if (!existing[0].ativo) {
+      return null;
+    }
     await sql(
-      `update usuario set nome = coalesce($2, nome), google_subject = coalesce($3, google_subject), ativo = true where id = $1`,
+      `update usuario set nome = coalesce($2, nome), google_subject = coalesce($3, google_subject) where id = $1`,
       [existing[0].id, params.nome, params.googleSubject],
     );
     return existing[0].id;
@@ -76,11 +83,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       if (account?.provider === "google") {
         try {
-          await upsertAdminUser({
+          const id = await upsertAdminUser({
             email,
             nome: user.name ?? null,
             googleSubject: account.providerAccountId ?? null,
           });
+          if (!id) {
+            return false;
+          }
         } catch (error) {
           console.error("upsertAdminUser failed", error);
           return false;
