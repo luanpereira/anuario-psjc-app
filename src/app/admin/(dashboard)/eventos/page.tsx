@@ -4,6 +4,7 @@ import {
   updateEvento,
 } from "@/app/actions/conteudo";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
+import { EventoDataAssistente } from "@/app/admin/(dashboard)/EventoDataAssistente";
 import {
   ComunidadeSelect,
   HomologadoBanner,
@@ -41,6 +42,13 @@ export default async function EventosPage() {
     listLocaisSugeridos(),
   ]);
 
+  const agenda = eventos.map((e) => ({
+    id: e.id,
+    titulo: e.titulo,
+    data_inicio: e.data_inicio,
+    data_fim: e.data_fim,
+  }));
+
   return (
     <div>
       <AdminNav current="/admin/eventos" />
@@ -59,19 +67,7 @@ export default async function EventosPage() {
             <div className="sm:col-span-2">
               <TituloEventoInput listId="titulos-novo-evento" />
             </div>
-            <label className={labelClass}>
-              Data início
-              <input
-                name="data_inicio"
-                type="date"
-                required
-                className={fieldClass}
-              />
-            </label>
-            <label className={labelClass}>
-              Data fim
-              <input name="data_fim" type="date" className={fieldClass} />
-            </label>
+            <EventoDataAssistente eventos={agenda} disabled={locked} />
             <HorarioRangeInputs required />
             <LocalInput suggestions={locais} listId="locais-novo-evento" />
             <ComunidadeSelect
@@ -131,25 +127,13 @@ export default async function EventosPage() {
                         listId={`titulos-evento-${evento.id}`}
                       />
                     </div>
-                    <label className={labelClass}>
-                      Data início
-                      <input
-                        name="data_inicio"
-                        type="date"
-                        required
-                        defaultValue={evento.data_inicio}
-                        className={fieldClass}
-                      />
-                    </label>
-                    <label className={labelClass}>
-                      Data fim
-                      <input
-                        name="data_fim"
-                        type="date"
-                        defaultValue={evento.data_fim ?? ""}
-                        className={fieldClass}
-                      />
-                    </label>
+                    <EventoDataAssistente
+                      eventos={agenda}
+                      excludeId={evento.id}
+                      defaultInicio={evento.data_inicio}
+                      defaultFim={evento.data_fim ?? ""}
+                      disabled={locked}
+                    />
                     <HorarioRangeInputs
                       inicioDefault={evento.horario}
                       fimDefault={evento.horario_fim}
