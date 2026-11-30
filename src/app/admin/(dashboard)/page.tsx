@@ -1,4 +1,5 @@
 import {
+  carregarFeriadosEdicao,
   createEdicao,
   selectEdicao,
   updateEdicaoStatus,
@@ -146,6 +147,21 @@ export default async function AdminDashboardPage({
           <p className="mt-4 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-ink">
             Edição homologada — conteúdo somente leitura nos formulários.
           </p>
+        )}
+
+        {edicao && edicao.status === "aberto" && (
+          <form action={carregarFeriadosEdicao} className="mt-4">
+            <input type="hidden" name="edicao_id" value={edicao.id} />
+            <button type="submit" className={secondaryBtnClass}>
+              Carregar feriados em Eventos
+            </button>
+            <p className="mt-2 text-xs text-ink-muted">
+              Inclui nacionais
+              {paroquia?.uf ? `, estaduais (${paroquia.uf})` : ""}
+              {paroquia?.cidade ? ` e municipais (${paroquia.cidade})` : ""}{" "}
+              do ano {edicao.ano}, sem duplicar os que já existem.
+            </p>
+          </form>
         )}
       </section>
 

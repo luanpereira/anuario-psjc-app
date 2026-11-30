@@ -82,6 +82,21 @@ export async function updateParoquiaLocalidade(formData: FormData) {
   redirect("/admin");
 }
 
+export async function carregarFeriadosEdicao(formData: FormData) {
+  await requireAdmin();
+  const paroquia = await getParoquia();
+  if (!paroquia) redirect("/admin?error=paroquia");
+
+  const id = String(formData.get("edicao_id") ?? "").trim();
+  const edicao = id ? await getEdicaoById(id) : null;
+  if (!edicao) redirect("/admin?error=edicao");
+  if (edicao.status === "homologado") redirect("/admin?error=homologado");
+
+  await seedFeriadosNaEdicao(edicao.id, edicao.ano, paroquia.uf, paroquia.cidade);
+  revalidateAll();
+  redirect("/admin/eventos");
+}
+
 export async function createEdicao(formData: FormData) {
   await requireAdmin();
   const paroquia = await getParoquia();
