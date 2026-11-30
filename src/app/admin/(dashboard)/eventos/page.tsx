@@ -89,7 +89,7 @@ export default async function EventosPage() {
       {(hard > 0 || soft > 0) && (
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           {hard > 0 && (
-            <span className="rounded-md border border-conflict/30 bg-conflict/5 px-3 py-1.5 font-medium text-conflict">
+            <span className="rounded-md border border-danger/30 bg-danger/5 px-3 py-1.5 font-medium text-danger">
               {hard} com conflito (data + horário + local)
             </span>
           )}

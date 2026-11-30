@@ -42,7 +42,7 @@ function ReminderList({
   return (
     <div className="mt-2 space-y-2" role="status" aria-live="polite">
       {conflitos.length > 0 && (
-        <div className="rounded-md border border-conflict/30 bg-conflict/5 px-3 py-2 text-sm text-conflict">
+        <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           <p className="font-semibold">Conflito nesta data ({day})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {conflitos.map((e) => (
@@ -62,7 +62,7 @@ function ReminderList({
         </div>
       )}
       {feriados.length > 0 && (
-        <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
+        <div className="rounded-md border border-line bg-ink-muted/5 px-3 py-2 text-sm text-ink-muted">
           <p className="font-semibold">
             Lembrete · feriado nesta data ({day})
           </p>
@@ -74,8 +74,8 @@ function ReminderList({
         </div>
       )}
       {outros.length > 0 && (
-        <div className="rounded-md border border-line bg-ink-muted/5 px-3 py-2 text-sm text-ink-muted">
-          <p className="font-semibold text-ink">
+        <div className="rounded-md border border-event/30 bg-event/5 px-3 py-2 text-sm text-event">
+          <p className="font-semibold">
             Lembrete · já há evento nesta data ({day})
           </p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">

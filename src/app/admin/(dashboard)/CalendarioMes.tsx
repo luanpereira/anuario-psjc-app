@@ -61,11 +61,13 @@ function DayCell({
               <li
                 key={line}
                 className={
-                  isFeriado(line)
+                  line.toLowerCase().includes("[conflito]")
                     ? "font-medium text-danger"
-                    : line.toLowerCase().includes("conflito")
-                      ? "font-medium text-conflict"
-                      : "text-ink"
+                    : line.toLowerCase().includes("[possível")
+                      ? "font-medium text-possible"
+                      : isFeriado(line)
+                        ? "text-ink-muted"
+                        : "font-medium text-event"
                 }
               >
                 {line}
@@ -204,20 +206,20 @@ export function CalendarioMes({
       </div>
       <div className="grid grid-cols-7 gap-0.5">{cells}</div>
       {showLegend ? (
-        <div className="mt-3 flex flex-wrap gap-3 border-t border-line pt-2 text-[11px] text-ink-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-danger/30" /> Feriado
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-ink-muted/25" /> Evento
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-conflict/30" /> Conflito
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-possible/30" /> Possível
-          </span>
-        </div>
+          <div className="mt-3 flex flex-wrap gap-3 border-t border-line pt-2 text-[11px] text-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-ink-muted/30" /> Feriado
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-event/30" /> Evento
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-danger/30" /> Conflito
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-possible/30" /> Possível
+            </span>
+          </div>
       ) : null}
     </div>
   );

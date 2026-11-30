@@ -11,8 +11,11 @@
   --accent-soft: #c4a35a;
   --line: #c5d4cf;
   --danger: #8b2e2e;
-  --conflict: #b45309;
+  /* Conflito = vermelho (mesmo tom de danger) */
+  --conflict: #8b2e2e;
   --possible: #6d28d9;
+  /* Evento cadastrado = esverdeado alinhado à marca */
+  --event: #1a7a6d;
   --background: var(--paper);
   --foreground: var(--ink);
 }
@@ -32,6 +35,7 @@
   --color-danger: var(--danger);
   --color-conflict: var(--conflict);
   --color-possible: var(--possible);
+  --color-event: var(--event);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
 }

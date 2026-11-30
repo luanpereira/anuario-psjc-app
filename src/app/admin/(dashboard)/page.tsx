@@ -164,7 +164,7 @@ export default async function AdminDashboardPage({
                 Atualizar status
               </button>
               {hardConflicts > 0 ? (
-                <p className="text-xs text-conflict">
+                <p className="text-xs text-danger">
                   Homologação bloqueada: {hardConflicts} evento(s) em conflito.
                 </p>
               ) : (

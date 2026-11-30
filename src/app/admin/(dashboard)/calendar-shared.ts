@@ -89,30 +89,33 @@ export function dayToneClasses(
 ): string {
   let tone = "text-ink hover:bg-brand/10";
   if (outside) tone = "text-ink-muted/40 hover:bg-ink-muted/5";
-  if (kind === "feriado" || kind === "misto") {
+  // Prioridade visual: conflito > possível > evento > feriado (neutro)
+  if (kind === "conflito") {
     tone = outside
       ? "bg-danger/10 text-danger/50"
       : "bg-danger/15 font-semibold text-danger hover:bg-danger/25";
-  } else if (kind === "conflito") {
-    tone = outside
-      ? "bg-conflict/10 text-conflict/50"
-      : "bg-conflict/15 font-semibold text-conflict hover:bg-conflict/25";
   } else if (kind === "possivel") {
     tone = outside
       ? "bg-possible/10 text-possible/50"
       : "bg-possible/15 font-semibold text-possible hover:bg-possible/25";
-  } else if (kind === "evento") {
+  } else if (kind === "evento" || kind === "misto") {
     tone = outside
-      ? "bg-ink-muted/5 text-ink-muted/50"
-      : "bg-ink-muted/10 font-medium text-ink hover:bg-ink-muted/20";
+      ? "bg-event/10 text-event/50"
+      : "bg-event/15 font-semibold text-event hover:bg-event/25";
+  } else if (kind === "feriado") {
+    tone = outside
+      ? "bg-ink-muted/5 text-ink-muted/40"
+      : "bg-ink-muted/10 font-medium text-ink-muted hover:bg-ink-muted/20";
   }
   if (selected) {
-    if (kind === "feriado" || kind === "misto") {
+    if (kind === "conflito") {
       tone = "bg-danger font-semibold text-white hover:bg-danger";
-    } else if (kind === "conflito") {
-      tone = "bg-conflict font-semibold text-white hover:bg-conflict";
     } else if (kind === "possivel") {
       tone = "bg-possible font-semibold text-white hover:bg-possible";
+    } else if (kind === "evento" || kind === "misto") {
+      tone = "bg-event font-semibold text-white hover:bg-event";
+    } else if (kind === "feriado") {
+      tone = "bg-ink-muted font-semibold text-white hover:bg-ink-muted";
     } else {
       tone = "bg-brand font-semibold text-white hover:bg-brand";
     }
@@ -123,8 +126,9 @@ export function dayToneClasses(
 }
 
 export function kindDotClass(kind: DayKind): string {
-  if (kind === "evento") return "bg-ink-muted";
-  if (kind === "conflito") return "bg-conflict";
+  if (kind === "conflito") return "bg-danger";
   if (kind === "possivel") return "bg-possible";
-  return "bg-danger";
+  if (kind === "evento" || kind === "misto") return "bg-event";
+  if (kind === "feriado") return "bg-ink-muted";
+  return "bg-ink-muted";
 }

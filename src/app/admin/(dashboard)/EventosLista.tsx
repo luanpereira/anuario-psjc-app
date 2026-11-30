@@ -155,7 +155,7 @@ export function EventosLista({
           const status = conflictMap[evento.id];
           const border =
             status?.nivel === "conflito"
-              ? "border-conflict/50 bg-conflict/5"
+              ? "border-danger/50 bg-danger/5"
               : status?.nivel === "possivel"
                 ? "border-possible/40 bg-possible/5"
                 : "border-line bg-white/80";
@@ -169,7 +169,7 @@ export function EventosLista({
                 {evento.data_inicio} · {evento.titulo}
                 {horario ? ` · ${horario}` : ""}
                 {status?.nivel === "conflito" ? (
-                  <span className="ml-2 text-xs font-semibold text-conflict">
+                  <span className="ml-2 text-xs font-semibold text-danger">
                     Conflito
                   </span>
                 ) : null}
@@ -184,7 +184,7 @@ export function EventosLista({
                 <div
                   className={`mt-3 rounded-md border px-3 py-2 text-sm ${
                     status.nivel === "conflito"
-                      ? "border-conflict/30 text-conflict"
+                      ? "border-danger/30 text-danger"
                       : "border-possible/30 text-possible"
                   }`}
                 >
