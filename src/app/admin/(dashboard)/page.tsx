@@ -6,6 +6,7 @@ import {
   updateParoquiaLocalidade,
 } from "@/app/actions/edicao";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
+import { CalendarioAnual } from "@/app/admin/(dashboard)/CalendarioAnual";
 import {
   fieldClass,
   labelClass,
@@ -25,6 +26,7 @@ import {
   usingLocalDatabase,
 } from "@/lib/data";
 import { getEdicaoTrabalho } from "@/lib/edicao-context";
+import { analyzeEventConflicts } from "@/lib/event-conflicts";
 import { UFS_BRASIL } from "@/lib/feriados";
 
 export const metadata = {
@@ -71,6 +73,30 @@ export default async function AdminDashboardPage({
       ])
     : [[], [], [], []];
 
+  const conflictAnalysis = analyzeEventConflicts(
+    eventos.map((e) => ({
+      id: e.id,
+      titulo: e.titulo,
+      data_inicio: e.data_inicio,
+      data_fim: e.data_fim,
+      horario: e.horario,
+      horario_fim: e.horario_fim,
+      local: e.local,
+    })),
+  );
+  const agendaAnual = eventos.map((e) => ({
+    id: e.id,
+    titulo: e.titulo,
+    data_inicio: e.data_inicio,
+    data_fim: e.data_fim,
+    horario: e.horario,
+    local: e.local,
+    conflitoNivel: conflictAnalysis.get(e.id)?.nivel ?? null,
+  }));
+  const hardConflicts = [...conflictAnalysis.values()].filter(
+    (s) => s.nivel === "conflito",
+  ).length;
+
   const nextYear =
     edicoes.length > 0
       ? Math.max(...edicoes.map((e) => e.ano)) + 1
@@ -88,7 +114,9 @@ export default async function AdminDashboardPage({
         </p>
         {params.error && (
           <p className="mt-3 text-sm text-danger">
-            Não foi possível concluir a ação ({params.error}).
+            {params.error === "conflitos"
+              ? "Não é possível homologar: existem eventos em conflito (mesma data, horário e local). Possíveis conflitos são permitidos."
+              : `Não foi possível concluir a ação (${params.error}).`}
           </p>
         )}
       </div>
@@ -135,6 +163,15 @@ export default async function AdminDashboardPage({
               <button type="submit" className={secondaryBtnClass}>
                 Atualizar status
               </button>
+              {hardConflicts > 0 ? (
+                <p className="text-xs text-conflict">
+                  Homologação bloqueada: {hardConflicts} evento(s) em conflito.
+                </p>
+              ) : (
+                <p className="text-xs text-ink-muted">
+                  Possíveis conflitos não impedem a homologação.
+                </p>
+              )}
             </form>
           )}
         </div>
@@ -244,6 +281,10 @@ export default async function AdminDashboardPage({
           </div>
         </form>
       </section>
+
+      {edicao ? (
+        <CalendarioAnual ano={edicao.ano} agenda={agendaAnual} />
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-line bg-white/80 p-5">

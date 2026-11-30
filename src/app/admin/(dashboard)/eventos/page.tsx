@@ -1,10 +1,7 @@
-import {
-  createEvento,
-  deleteEvento,
-  updateEvento,
-} from "@/app/actions/conteudo";
+import { createEvento } from "@/app/actions/conteudo";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import { EventoDataAssistente } from "@/app/admin/(dashboard)/EventoDataAssistente";
+import { EventosLista } from "@/app/admin/(dashboard)/EventosLista";
 import {
   ComunidadeSelect,
   HomologadoBanner,
@@ -14,13 +11,10 @@ import {
   TituloEventoInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
-  dangerBtnClass,
   fieldClass,
   labelClass,
   primaryBtnClass,
-  secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
-import { formatHorarioRange } from "@/lib/catalog";
 import {
   listComunidades,
   listEventos,
@@ -28,6 +22,10 @@ import {
   listSegmentos,
 } from "@/lib/data";
 import { getEdicaoTrabalho } from "@/lib/edicao-context";
+import {
+  analyzeEventConflicts,
+  type EventoConflitoStatus,
+} from "@/lib/event-conflicts";
 
 export const metadata = { title: "Eventos" };
 export const dynamic = "force-dynamic";
@@ -42,12 +40,40 @@ export default async function EventosPage() {
     listLocaisSugeridos(),
   ]);
 
+  const conflictAnalysis = analyzeEventConflicts(
+    eventos.map((e) => ({
+      id: e.id,
+      titulo: e.titulo,
+      data_inicio: e.data_inicio,
+      data_fim: e.data_fim,
+      horario: e.horario,
+      horario_fim: e.horario_fim,
+      local: e.local,
+    })),
+    locais,
+  );
+
+  const conflictMap: Record<string, EventoConflitoStatus> = {};
+  for (const [id, status] of conflictAnalysis) {
+    conflictMap[id] = status;
+  }
+
   const agenda = eventos.map((e) => ({
     id: e.id,
     titulo: e.titulo,
     data_inicio: e.data_inicio,
     data_fim: e.data_fim,
+    horario: e.horario,
+    local: e.local,
+    conflitoNivel: conflictAnalysis.get(e.id)?.nivel ?? null,
   }));
+
+  const hard = eventos.filter(
+    (e) => conflictAnalysis.get(e.id)?.nivel === "conflito",
+  ).length;
+  const soft = eventos.filter(
+    (e) => conflictAnalysis.get(e.id)?.nivel === "possivel",
+  ).length;
 
   return (
     <div>
@@ -59,6 +85,21 @@ export default async function EventosPage() {
         Calendário datado da edição {edicao?.ano ?? "—"}.
       </p>
       <HomologadoBanner show={locked} />
+
+      {(hard > 0 || soft > 0) && (
+        <div className="mt-4 flex flex-wrap gap-3 text-sm">
+          {hard > 0 && (
+            <span className="rounded-md border border-conflict/30 bg-conflict/5 px-3 py-1.5 font-medium text-conflict">
+              {hard} com conflito (data + horário + local)
+            </span>
+          )}
+          {soft > 0 && (
+            <span className="rounded-md border border-possible/30 bg-possible/5 px-3 py-1.5 font-medium text-possible">
+              {soft} com possível conflito
+            </span>
+          )}
+        </div>
+      )}
 
       <section className="mt-8 rounded-lg border border-line bg-white/80 p-5">
         <h2 className="text-lg font-semibold text-ink">Novo evento</h2>
@@ -97,100 +138,27 @@ export default async function EventosPage() {
         </form>
       </section>
 
-      <section className="mt-10 space-y-4">
-        {eventos.length === 0 ? (
-          <p className="text-sm text-ink-muted">Nenhum evento cadastrado.</p>
-        ) : (
-          eventos.map((evento) => {
-            const horario = formatHorarioRange(
-              evento.horario,
-              evento.horario_fim,
-            );
-            return (
-              <details
-                key={evento.id}
-                className="rounded-lg border border-line bg-white/80 p-4"
-              >
-                <summary className="cursor-pointer font-medium text-ink">
-                  {evento.data_inicio} · {evento.titulo}
-                  {horario ? ` · ${horario}` : ""}
-                </summary>
-                <form
-                  action={updateEvento}
-                  className="mt-4 grid gap-3 sm:grid-cols-2"
-                >
-                  <fieldset disabled={locked} className="contents">
-                    <input type="hidden" name="id" value={evento.id} />
-                    <div className="sm:col-span-2">
-                      <TituloEventoInput
-                        defaultValue={evento.titulo}
-                        listId={`titulos-evento-${evento.id}`}
-                      />
-                    </div>
-                    <EventoDataAssistente
-                      eventos={agenda}
-                      excludeId={evento.id}
-                      defaultInicio={evento.data_inicio}
-                      defaultFim={evento.data_fim ?? ""}
-                      disabled={locked}
-                    />
-                    <HorarioRangeInputs
-                      inicioDefault={evento.horario}
-                      fimDefault={evento.horario_fim}
-                      required
-                    />
-                    <LocalInput
-                      defaultValue={evento.local ?? ""}
-                      suggestions={locais}
-                      listId={`locais-evento-${evento.id}`}
-                    />
-                    <ComunidadeSelect
-                      comunidades={comunidades}
-                      defaultValue={evento.comunidade_id ?? ""}
-                      emptyLabel="Paroquial"
-                    />
-                    <SegmentoSelect
-                      segmentos={segmentos}
-                      defaultValue={evento.segmento_id ?? ""}
-                    />
-                    <label className={`sm:col-span-2 ${labelClass}`}>
-                      Descrição
-                      <textarea
-                        name="descricao"
-                        rows={2}
-                        defaultValue={evento.descricao ?? ""}
-                        className={fieldClass}
-                      />
-                    </label>
-                    <label className={labelClass}>
-                      Ordem
-                      <input
-                        name="ordem"
-                        type="number"
-                        defaultValue={evento.ordem}
-                        className={fieldClass}
-                      />
-                    </label>
-                    <div className="flex items-end">
-                      <button type="submit" className={secondaryBtnClass}>
-                        Salvar
-                      </button>
-                    </div>
-                  </fieldset>
-                </form>
-                {!locked && (
-                  <form action={deleteEvento} className="mt-3">
-                    <input type="hidden" name="id" value={evento.id} />
-                    <button type="submit" className={dangerBtnClass}>
-                      Excluir
-                    </button>
-                  </form>
-                )}
-              </details>
-            );
-          })
-        )}
-      </section>
+      <EventosLista
+        eventos={eventos.map((e) => ({
+          id: e.id,
+          titulo: e.titulo,
+          descricao: e.descricao,
+          data_inicio: e.data_inicio,
+          data_fim: e.data_fim,
+          horario: e.horario,
+          horario_fim: e.horario_fim,
+          local: e.local,
+          comunidade_id: e.comunidade_id,
+          segmento_id: e.segmento_id,
+          ordem: e.ordem,
+        }))}
+        agenda={agenda}
+        conflictMap={conflictMap}
+        comunidades={comunidades}
+        segmentos={segmentos}
+        locais={locais}
+        locked={locked}
+      />
     </div>
   );
 }

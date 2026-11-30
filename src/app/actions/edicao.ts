@@ -7,10 +7,12 @@ import { requireAdmin } from "@/lib/admin";
 import {
   getEdicaoById,
   getParoquia,
+  listEventos,
   seedFeriadosNaEdicao,
 } from "@/lib/data";
 import { sql } from "@/lib/db";
 import { EDICAO_COOKIE } from "@/lib/edicao-context";
+import { editionHasHardConflicts } from "@/lib/event-conflicts";
 import { UFS_BRASIL } from "@/lib/feriados";
 
 function revalidateAll() {
@@ -48,6 +50,24 @@ export async function updateEdicaoStatus(formData: FormData) {
   }
   const found = await getEdicaoById(id);
   if (!found) redirect("/admin?error=edicao");
+
+  if (status === "homologado") {
+    const eventos = await listEventos(found.id);
+    const hasConflict = editionHasHardConflicts(
+      eventos.map((e) => ({
+        id: e.id,
+        titulo: e.titulo,
+        data_inicio: e.data_inicio,
+        data_fim: e.data_fim,
+        horario: e.horario,
+        horario_fim: e.horario_fim,
+        local: e.local,
+      })),
+    );
+    if (hasConflict) {
+      redirect("/admin?error=conflitos");
+    }
+  }
 
   await sql(
     `update edicao
