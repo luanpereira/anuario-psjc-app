@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { signOutAction } from "@/app/actions/auth";
+import { AuthJsForm } from "@/components/auth-js-form";
 import { isAllowedAdminEmail } from "@/lib/auth-config";
 import { sql } from "@/lib/db";
 
@@ -57,14 +57,13 @@ export default async function AdminDashboardLayout({
             >
               Ver site
             </Link>
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand"
-              >
-                Sair
-              </button>
-            </form>
+            <AuthJsForm
+              action="/api/auth/signout"
+              callbackUrl="/admin/login"
+              buttonClassName="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand disabled:cursor-wait disabled:opacity-70"
+            >
+              Sair
+            </AuthJsForm>
           </div>
         </div>
       </header>

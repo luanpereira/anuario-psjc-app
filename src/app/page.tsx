@@ -37,9 +37,6 @@ export default async function HomePage() {
       ])
     : [[], [], [], []];
 
-  const statusLabel =
-    edicao?.status === "homologado" ? "Homologada" : "Aberta";
-
   return (
     <div className="relative flex min-h-full flex-1 flex-col overflow-hidden">
       <div
@@ -77,12 +74,16 @@ export default async function HomePage() {
         </p>
 
         <div className="animate-fade-up-delay-2 mt-10 flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-2 rounded-md border border-line bg-white/70 px-3 py-1.5 text-sm text-ink">
-            <span
-              className={`h-2 w-2 rounded-full ${edicao?.status === "homologado" ? "bg-brand-soft" : "bg-accent"}`}
-            />
-            Edição {edicao?.ano ?? "—"} · {statusLabel}
-          </span>
+          {edicao ? (
+            <span className="inline-flex items-center gap-2 rounded-md border border-line bg-white/70 px-3 py-1.5 text-sm text-ink">
+              <span className="h-2 w-2 rounded-full bg-brand-soft" />
+              Edição {edicao.ano} · Homologada
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-2 rounded-md border border-line bg-white/70 px-3 py-1.5 text-sm text-ink-muted">
+              Nenhuma edição publicada no momento
+            </span>
+          )}
           <Link
             href="/admin/login"
             className="inline-flex items-center justify-center rounded-md bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-soft"

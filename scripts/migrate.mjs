@@ -92,9 +92,10 @@ try {
   `);
   console.log("migrate: ensured revisao + provisao columns");
 
-  // Bootstrap: carrega data/bootstrap-dump.json.
+  // Bootstrap one-shot (optional local file — gitignored, not in published bundle).
   // BOOTSTRAP_FORCE=1 força sobre seed/conteúdo antigo.
   // Default: 1ª carga (sem marker) ou banco vazio.
+  // BOOTSTRAP_FORCE=0 → só se o banco estiver vazio.
   const dumpPath = path.join(process.cwd(), "data", "bootstrap-dump.json");
   let dumpRaw = null;
   try {
@@ -102,10 +103,9 @@ try {
   } catch {
     dumpRaw = null;
   }
-  if (dumpRaw) {
-    // BOOTSTRAP_FORCE=1 → sempre reaplica o dump (força sobre seed/conteúdo antigo).
-    // Default: aplica se vazio OU se ainda não há marker (1ª carga do dump).
-    // BOOTSTRAP_FORCE=0 → só se o banco estiver vazio.
+  if (!dumpRaw) {
+    console.log("migrate: bootstrap skipped (no local dump file)");
+  } else {
     const forceEnv = (process.env.BOOTSTRAP_FORCE ?? "").trim().toLowerCase();
     const marker = "bootstrap_dump_v1";
     const already = await client.query(
