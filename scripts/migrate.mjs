@@ -92,7 +92,7 @@ try {
   `);
   console.log("migrate: ensured revisao + provisao columns");
 
-  // Bootstrap one-shot: se o banco ainda não tem conteúdo, carrega data/bootstrap-dump.json
+  // Bootstrap one-shot (optional local file — gitignored, not in published bundle).
   const dumpPath = path.join(process.cwd(), "data", "bootstrap-dump.json");
   let dumpRaw = null;
   try {
@@ -100,7 +100,9 @@ try {
   } catch {
     dumpRaw = null;
   }
-  if (dumpRaw) {
+  if (!dumpRaw) {
+    console.log("migrate: bootstrap skipped (no local dump file)");
+  } else {
     const contacts = await client.query(
       "select count(*)::int as c from contato_diretorio where arquivado_em is null",
     );

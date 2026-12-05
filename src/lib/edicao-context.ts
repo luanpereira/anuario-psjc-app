@@ -22,11 +22,7 @@ export async function getEdicaoTrabalho(): Promise<Edicao | null> {
 }
 
 export async function getEdicaoPublica(): Promise<Edicao | null> {
-  // Home shows the newest homologada, else newest edition.
+  // Public site only shows a homologated (published) edition — never draft/aberto.
   const all = await listEdicoes();
-  return (
-    all.find((e) => e.status === "homologado") ??
-    all[0] ??
-    null
-  );
+  return all.find((e) => e.status === "homologado") ?? null;
 }

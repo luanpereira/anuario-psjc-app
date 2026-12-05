@@ -25,6 +25,11 @@
 *.pem
 .data/
 
+# Local-only parish dumps / source assets (must not ship in the published bundle)
+/data/bootstrap-dump.json
+/data/anuario-2026.pdf
+/data/anuario-2026-extract.txt
+
 # debug
 npm-debug.log*
 yarn-debug.log*
