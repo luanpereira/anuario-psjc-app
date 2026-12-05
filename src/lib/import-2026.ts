@@ -282,27 +282,31 @@ export function parseContatosFromExtract(text: string): ContatoImport[] {
 }
 
 async function loadExtractText(): Promise<string> {
-  const candidates = [
-    path.join(process.cwd(), "data", "anuario-2026-extract.txt"),
-    path.join(
-      process.env.USERPROFILE ?? "",
-      "AppData",
-      "Local",
-      "Temp",
-      "pdf-extract-anuario",
-      "out.txt",
-    ),
-  ];
-  for (const file of candidates) {
-    try {
-      return await readFile(file, "utf8");
-    } catch {
-      /* try next */
-    }
-  }
-  throw new Error(
-    "Texto do Anuário 2026 não encontrado (data/anuario-2026-extract.txt)",
+  const primary = path.join(
+    process.cwd(),
+    "data",
+    "anuario-2026-extract.txt",
   );
+  try {
+    return await readFile(primary, "utf8");
+  } catch {
+    /* fall through to temp extract from offline PDF parse */
+  }
+  const fallback = path.join(
+    process.env.USERPROFILE ?? "",
+    "AppData",
+    "Local",
+    "Temp",
+    "pdf-extract-anuario",
+    "out.txt",
+  );
+  try {
+    return await readFile(/*turbopackIgnore: true*/ fallback, "utf8");
+  } catch {
+    throw new Error(
+      "Texto do Anuário 2026 não encontrado (data/anuario-2026-extract.txt)",
+    );
+  }
 }
 
 export async function importDiretorioGradesFromPdf2026(edicaoId: string) {
