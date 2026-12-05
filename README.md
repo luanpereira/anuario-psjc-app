@@ -62,18 +62,20 @@ Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 - `scripts/migrate.mjs` — aplicado no `npm run build` quando `DATABASE_URL` existe
 - Localmente, PGlite em `.data/pglite` aplica as migrações na primeira query (compartilhado entre rotas do Next)
 - Dump local → produção: `npx tsx scripts/export-local-dump.mts` e `npx tsx scripts/import-dump.mts <arquivo.json>` (exige `DATABASE_URL`)
-- `data/bootstrap-dump.json` é versionado e entra no bundle publicado para o `migrate` (vazio ou com `BOOTSTRAP_FORCE=1`). Acesso HTTP a `/data/*` é bloqueado (`src/proxy.ts`) — o arquivo é só para o script de migrate, não rota pública.
+- Bootstrap no `migrate` (publicado): secrets `BOOTSTRAP_DUMP` (JSON) ou `BOOTSTRAP_DUMP_URL` (https), com `BOOTSTRAP_FORCE=1` para forçar. O arquivo local `data/bootstrap-dump.json` é **gitignored** e não entra no bundle. `/data/*` continua 404 via `src/proxy.ts`.
 
-## Assets do Anuário (`data/`)
+## Assets do Anuário (`data/` — só local)
+
+Arquivos com conteúdo paroquial completo ficam **fora do Git e do bundle publicado** (ver `.gitignore`):
 
 | Arquivo | Uso |
 | --- | --- |
-| `data/bootstrap-dump.json` | Snapshot para bootstrap no `migrate` (versionado; não servir via HTTP) |
-| `data/anuario-2026.pdf` | PDF canônico — **só local** (gitignored) |
-| `data/anuario-2026-extract.txt` | Texto do import no admin — **só local** (gitignored) |
+| `data/bootstrap-dump.json` | Snapshot local opcional para `migrate` / dev (gitignored) |
+| `data/anuario-2026.pdf` | PDF canônico (auditoria / re-extração) |
+| `data/anuario-2026-extract.txt` | Texto usado pelo botão de import no admin |
 
-Gere/atualize o dump com `npx tsx scripts/refresh-bootstrap-dump.mts` (PGlite local). O reimport no painel lê o **extract** quando o arquivo está presente na máquina.
+Gere/atualize o dump com `npx tsx scripts/refresh-bootstrap-dump.mts` (PGlite local). Para produção, coloque o JSON em `BOOTSTRAP_DUMP` ou publique-o em URL https privada e use `BOOTSTRAP_DUMP_URL`.
 
 ## Publicação (Cursor)
 
-Slug sugerido: `anuario-psjc`. Na primeira publicação, escolha visibilidade **pública** para a paróquia consultar sem login Cursor; a gestão continua via Google.
+Slug sugerido: `anuario-psjc`. Na primeira publicação, escolha visibilidade **pública** para a paróquia consultar sem login Cursor; a gestão continua via Google. Secrets úteis: `BOOTSTRAP_FORCE=1`, `BOOTSTRAP_DUMP` ou `BOOTSTRAP_DUMP_URL`, e `AUTH_URL` apontando para a URL publicada.

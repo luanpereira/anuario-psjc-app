@@ -92,19 +92,19 @@ try {
   `);
   console.log("migrate: ensured revisao + provisao columns");
 
-  // Bootstrap one-shot (optional local file — gitignored, not in published bundle).
+  // Bootstrap one-shot. Dump never ships in the published static bundle
+  // (gitignored). Sources, in order:
+  //   1) BOOTSTRAP_DUMP — JSON secret (Cursor Secrets)
+  //   2) BOOTSTRAP_DUMP_URL — https URL secret to fetch JSON
+  //   3) data/bootstrap-dump.json — local-only file
   // BOOTSTRAP_FORCE=1 força sobre seed/conteúdo antigo.
   // Default: 1ª carga (sem marker) ou banco vazio.
   // BOOTSTRAP_FORCE=0 → só se o banco estiver vazio.
-  const dumpPath = path.join(process.cwd(), "data", "bootstrap-dump.json");
-  let dumpRaw = null;
-  try {
-    dumpRaw = await readFile(dumpPath, "utf8");
-  } catch {
-    dumpRaw = null;
-  }
+  const { dumpRaw, dumpSource } = await loadBootstrapDumpRaw();
   if (!dumpRaw) {
-    console.log("migrate: bootstrap skipped (no local dump file)");
+    console.log(
+      "migrate: bootstrap skipped (no BOOTSTRAP_DUMP / BOOTSTRAP_DUMP_URL / local dump)",
+    );
   } else {
     const forceEnv = (process.env.BOOTSTRAP_FORCE ?? "").trim().toLowerCase();
     const marker = "bootstrap_dump_v1";
@@ -155,17 +155,63 @@ try {
           [marker],
         );
         await client.query("commit");
-        console.log("migrate: bootstrap-dump applied (forced over seed)");
+        console.log(
+          `migrate: bootstrap-dump applied from ${dumpSource} (forced over seed)`,
+        );
       } catch (error) {
         await client.query("rollback");
         throw error;
       }
     } else {
       console.log(
-        `migrate: bootstrap skipped (force=${forceEnv}, marker=${already.rows.length > 0}, empty=${empty})`,
+        `migrate: bootstrap skipped (force=${forceEnv}, marker=${already.rows.length > 0}, empty=${empty}, source=${dumpSource})`,
       );
     }
   }
 } finally {
   await client.end();
+}
+
+/** Load dump JSON without shipping PII in the static publish bundle. */
+async function loadBootstrapDumpRaw() {
+  const fromEnv = (process.env.BOOTSTRAP_DUMP ?? "").trim();
+  if (fromEnv) {
+    return { dumpRaw: fromEnv, dumpSource: "BOOTSTRAP_DUMP" };
+  }
+
+  const dumpUrl = (process.env.BOOTSTRAP_DUMP_URL ?? "").trim();
+  if (dumpUrl) {
+    let parsed;
+    try {
+      parsed = new URL(dumpUrl);
+    } catch {
+      throw new Error("migrate: BOOTSTRAP_DUMP_URL is not a valid URL");
+    }
+    if (parsed.protocol !== "https:") {
+      throw new Error("migrate: BOOTSTRAP_DUMP_URL must use https");
+    }
+    const res = await fetch(dumpUrl, {
+      redirect: "error",
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) {
+      throw new Error(
+        `migrate: BOOTSTRAP_DUMP_URL fetch failed (${res.status})`,
+      );
+    }
+    return {
+      dumpRaw: await res.text(),
+      dumpSource: "BOOTSTRAP_DUMP_URL",
+    };
+  }
+
+  const dumpPath = path.join(process.cwd(), "data", "bootstrap-dump.json");
+  try {
+    return {
+      dumpRaw: await readFile(dumpPath, "utf8"),
+      dumpSource: "local-file",
+    };
+  } catch {
+    return { dumpRaw: null, dumpSource: null };
+  }
 }
