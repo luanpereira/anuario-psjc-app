@@ -22,7 +22,13 @@ export async function getEdicaoTrabalho(): Promise<Edicao | null> {
 }
 
 export async function getEdicaoPublica(): Promise<Edicao | null> {
-  // Home shows the newest homologada, else newest edition.
+  // Produção: edição homologada mais recente.
+  // Local (PGlite): preferir a edição aberta de trabalho — o calendário
+  // importado fica em 2027 aberto enquanto 2026 homologada segue vazia.
+  const { usingLocalDatabase } = await import("@/lib/db");
+  if (usingLocalDatabase()) {
+    return getEdicaoCorrentePadrao();
+  }
   const all = await listEdicoes();
   return (
     all.find((e) => e.status === "homologado") ??
