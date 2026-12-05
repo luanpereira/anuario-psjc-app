@@ -25,8 +25,9 @@
 *.pem
 .data/
 
-# Local-only parish dumps / source assets (must not ship in the published bundle)
-/data/bootstrap-dump.json
+# Local-only parish source assets (must not ship in the published bundle).
+# data/bootstrap-dump.json IS tracked: used by scripts/migrate.mjs on publish build.
+# Public HTTP access to /data/* is blocked in src/proxy.ts.
 /data/anuario-2026.pdf
 /data/anuario-2026-extract.txt
 /data/calendario-2027-extract.txt
