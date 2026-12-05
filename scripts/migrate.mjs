@@ -92,7 +92,9 @@ try {
   `);
   console.log("migrate: ensured revisao + provisao columns");
 
-  // Bootstrap one-shot: se o banco ainda não tem conteúdo, carrega data/bootstrap-dump.json
+  // Bootstrap: carrega data/bootstrap-dump.json.
+  // BOOTSTRAP_FORCE=1 força sobre seed/conteúdo antigo.
+  // Default: 1ª carga (sem marker) ou banco vazio.
   const dumpPath = path.join(process.cwd(), "data", "bootstrap-dump.json");
   let dumpRaw = null;
   try {
@@ -101,6 +103,15 @@ try {
     dumpRaw = null;
   }
   if (dumpRaw) {
+    // BOOTSTRAP_FORCE=1 → sempre reaplica o dump (força sobre seed/conteúdo antigo).
+    // Default: aplica se vazio OU se ainda não há marker (1ª carga do dump).
+    // BOOTSTRAP_FORCE=0 → só se o banco estiver vazio.
+    const forceEnv = (process.env.BOOTSTRAP_FORCE ?? "").trim().toLowerCase();
+    const marker = "bootstrap_dump_v1";
+    const already = await client.query(
+      "select 1 from schema_migrations where name = $1 limit 1",
+      [marker],
+    );
     const contacts = await client.query(
       "select count(*)::int as c from contato_diretorio where arquivado_em is null",
     );
@@ -109,7 +120,14 @@ try {
     );
     const empty =
       (contacts.rows[0]?.c ?? 0) === 0 && (events.rows[0]?.c ?? 0) === 0;
-    if (empty) {
+    const run =
+      forceEnv === "1" || forceEnv === "true"
+        ? true
+        : forceEnv === "0" || forceEnv === "false"
+          ? empty
+          : empty || already.rows.length === 0;
+
+    if (run) {
       const dump = JSON.parse(dumpRaw);
       await client.query("begin");
       try {
@@ -132,14 +150,20 @@ try {
           }
           console.log(`migrate: bootstrap ${table} (${rows.length})`);
         }
+        await client.query(
+          "insert into schema_migrations (name) values ($1) on conflict (name) do nothing",
+          [marker],
+        );
         await client.query("commit");
-        console.log("migrate: bootstrap-dump applied");
+        console.log("migrate: bootstrap-dump applied (forced over seed)");
       } catch (error) {
         await client.query("rollback");
         throw error;
       }
     } else {
-      console.log("migrate: bootstrap skipped (content already present)");
+      console.log(
+        `migrate: bootstrap skipped (force=${forceEnv}, marker=${already.rows.length > 0}, empty=${empty})`,
+      );
     }
   }
 } finally {
