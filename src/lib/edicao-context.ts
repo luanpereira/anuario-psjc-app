@@ -22,7 +22,13 @@ export async function getEdicaoTrabalho(): Promise<Edicao | null> {
 }
 
 export async function getEdicaoPublica(): Promise<Edicao | null> {
-  // Public site only shows a homologated (published) edition — never draft/aberto.
+  // Produção: só edição homologada (nunca draft/aberto) — ver #12.
+  // Local (PGlite): preferir a edição aberta de trabalho para prévia do
+  // calendário em andamento; não afeta o bundle publicado.
+  const { usingLocalDatabase } = await import("@/lib/db");
+  if (usingLocalDatabase()) {
+    return getEdicaoCorrentePadrao();
+  }
   const all = await listEdicoes();
   return all.find((e) => e.status === "homologado") ?? null;
 }

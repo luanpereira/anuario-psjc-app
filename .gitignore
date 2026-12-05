@@ -29,6 +29,7 @@
 /data/bootstrap-dump.json
 /data/anuario-2026.pdf
 /data/anuario-2026-extract.txt
+/data/calendario-2027-extract.txt
 
 # debug
 npm-debug.log*
