@@ -1,8 +1,4 @@
-import {
-  createGrade,
-  deleteGrade,
-  updateGrade,
-} from "@/app/actions/conteudo";
+import { createGrade } from "@/app/actions/conteudo";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
 import {
   CelebranteSelect,
@@ -12,21 +8,15 @@ import {
   HorarioRangeInputs,
   LocalInput,
   RegraMultiSelect,
+  SegmentoSelect,
   TituloGradeInput,
 } from "@/app/admin/(dashboard)/fields";
 import {
-  dangerBtnClass,
   fieldClass,
   labelClass,
   primaryBtnClass,
-  secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
-import {
-  formatHorarioRange,
-  formatRegraLabel,
-  gradeTipoLabel,
-  parseRegraTokens,
-} from "@/lib/catalog";
+import { GradesLista } from "@/app/admin/(dashboard)/GradesLista";
 import {
   listCelebrantes,
   listComunidades,
@@ -50,6 +40,7 @@ export default async function GradesPage() {
       listLocaisSugeridos(),
       edicao ? listCelebrantes(edicao.id) : Promise.resolve([]),
     ]);
+  const revisados = grades.filter((g) => g.revisado_em).length;
 
   return (
     <div>
@@ -59,6 +50,15 @@ export default async function GradesPage() {
       </h1>
       <p className="mt-2 text-ink-muted">
         Missas e reuniões recorrentes da edição {edicao?.ano ?? "—"}.
+      </p>
+      <p className="mt-1 text-sm text-ink-muted">
+        Revisão: {revisados}/{grades.length} confirmados
+        {grades.length - revisados > 0 ? (
+          <span className="text-pending-review">
+            {" "}
+            · {grades.length - revisados} pendente(s)
+          </span>
+        ) : null}
       </p>
       <HomologadoBanner show={locked} />
 
@@ -72,18 +72,11 @@ export default async function GradesPage() {
             <HorarioRangeInputs />
             <LocalInput suggestions={locais} listId="locais-nova-grade" />
             <CelebranteSelect options={celebrantes} />
-            <ComunidadeSelect comunidades={comunidades} />
-            <label className={labelClass}>
-              Segmento
-              <select name="segmento_id" className={fieldClass} defaultValue="">
-                <option value="">—</option>
-                {segmentos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ComunidadeSelect
+              comunidades={comunidades}
+              emptyLabel="Paroquial"
+            />
+            <SegmentoSelect segmentos={segmentos} />
             <label className={`sm:col-span-2 ${labelClass}`}>
               Observações
               <textarea name="observacoes" rows={2} className={fieldClass} />
@@ -106,106 +99,14 @@ export default async function GradesPage() {
         </form>
       </section>
 
-      <section className="mt-10 space-y-4">
-        {grades.length === 0 ? (
-          <p className="text-sm text-ink-muted">Nenhuma grade cadastrada.</p>
-        ) : (
-          grades.map((grade) => {
-            const tokens = parseRegraTokens(grade.regra);
-            const regraLabel = formatRegraLabel(tokens) || grade.regra;
-            const horario = formatHorarioRange(grade.horario, grade.horario_fim);
-            return (
-              <details
-                key={grade.id}
-                className="rounded-lg border border-line bg-white/80 p-4"
-              >
-                <summary className="cursor-pointer font-medium text-ink">
-                  {gradeTipoLabel(grade.tipo)} · {grade.titulo}
-                  {horario ? ` · ${horario}` : ""}
-                  {regraLabel ? ` · ${regraLabel}` : ""}
-                </summary>
-                <form
-                  action={updateGrade}
-                  className="mt-4 grid gap-3 sm:grid-cols-2"
-                >
-                  <fieldset disabled={locked} className="contents">
-                    <input type="hidden" name="id" value={grade.id} />
-                    <GradeTipoSelect defaultValue={grade.tipo} />
-                    <TituloGradeInput
-                      defaultValue={grade.titulo}
-                      listId={`titulos-grade-${grade.id}`}
-                    />
-                    <RegraMultiSelect selected={tokens} />
-                    <HorarioRangeInputs
-                      inicioDefault={grade.horario}
-                      fimDefault={grade.horario_fim}
-                    />
-                    <LocalInput
-                      defaultValue={grade.local ?? ""}
-                      suggestions={locais}
-                      listId={`locais-grade-${grade.id}`}
-                    />
-                    <CelebranteSelect
-                      options={celebrantes}
-                      defaultValue={grade.celebrante ?? ""}
-                    />
-                    <ComunidadeSelect
-                      comunidades={comunidades}
-                      defaultValue={grade.comunidade_id ?? ""}
-                    />
-                    <label className={labelClass}>
-                      Segmento
-                      <select
-                        name="segmento_id"
-                        className={fieldClass}
-                        defaultValue={grade.segmento_id ?? ""}
-                      >
-                        <option value="">—</option>
-                        {segmentos.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className={`sm:col-span-2 ${labelClass}`}>
-                      Observações
-                      <textarea
-                        name="observacoes"
-                        rows={2}
-                        defaultValue={grade.observacoes ?? ""}
-                        className={fieldClass}
-                      />
-                    </label>
-                    <label className={labelClass}>
-                      Ordem
-                      <input
-                        name="ordem"
-                        type="number"
-                        defaultValue={grade.ordem}
-                        className={fieldClass}
-                      />
-                    </label>
-                    <div className="flex items-end">
-                      <button type="submit" className={secondaryBtnClass}>
-                        Salvar
-                      </button>
-                    </div>
-                  </fieldset>
-                </form>
-                {!locked && (
-                  <form action={deleteGrade} className="mt-3">
-                    <input type="hidden" name="id" value={grade.id} />
-                    <button type="submit" className={dangerBtnClass}>
-                      Excluir
-                    </button>
-                  </form>
-                )}
-              </details>
-            );
-          })
-        )}
-      </section>
+      <GradesLista
+        grades={grades}
+        comunidades={comunidades}
+        segmentos={segmentos}
+        locais={locais}
+        celebrantes={celebrantes}
+        locked={locked}
+      />
     </div>
   );
 }

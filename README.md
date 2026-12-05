@@ -54,11 +54,19 @@ Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 - `migrations/*.sql` — schema + seed
 - `scripts/migrate.mjs` — aplicado no `npm run build` quando `DATABASE_URL` existe
 - Localmente, PGlite em `.data/pglite` aplica as migrações na primeira query (compartilhado entre rotas do Next)
+- Dump local → produção: `npx tsx scripts/export-local-dump.mts` e `npx tsx scripts/import-dump.mts <arquivo.json>` (exige `DATABASE_URL`)
+- No primeiro `migrate` com banco vazio, `data/bootstrap-dump.json` é carregado automaticamente
+
+## Assets do Anuário 2026 (`data/`)
+
+| Arquivo | Uso |
+| --- | --- |
+| `data/anuario-2026.pdf` | PDF canônico do anuário 2026 (auditoria / re-extração) |
+| `data/anuario-2026-extract.txt` | Texto usado pelo botão de import no admin |
+| `data/bootstrap-dump.json` | Snapshot do conteúdo local para bootstrap em produção |
+
+O reimport no painel lê o **extract**; o PDF fica versionado no repo para referência.
 
 ## Publicação (Cursor)
 
 Slug sugerido: `anuario-psjc`. Na primeira publicação, escolha visibilidade **pública** para a paróquia consultar sem login Cursor; a gestão continua via Google.
-
-## Fora desta fase
-
-Importação do PDF, geração de PDF, resolução de conflitos, editores por comunidade.

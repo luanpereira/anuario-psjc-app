@@ -8,6 +8,7 @@ import {
   REGRA_ORDINAIS,
   TITULOS_EVENTO,
   TITULOS_GRADE,
+  sortAlpha,
 } from "@/lib/catalog";
 import { fieldClass, labelClass } from "@/app/admin/(dashboard)/form-styles";
 
@@ -30,13 +31,12 @@ export function PapelSelect({
   defaultValue?: string;
   disabled?: boolean;
 }) {
-  const options = [...PAPEIS_DIRETORIO];
-  if (
+  const options = sortAlpha(
     defaultValue &&
-    !options.includes(defaultValue as (typeof options)[number])
-  ) {
-    options.unshift(defaultValue as (typeof options)[number]);
-  }
+      !(PAPEIS_DIRETORIO as readonly string[]).includes(defaultValue)
+      ? [...PAPEIS_DIRETORIO, defaultValue]
+      : [...PAPEIS_DIRETORIO],
+  );
   return (
     <label className={labelClass}>
       Papel
@@ -57,30 +57,7 @@ export function PapelSelect({
   );
 }
 
-export function TelefoneInput({
-  name = "telefone",
-  defaultValue = "",
-  disabled = false,
-}: {
-  name?: string;
-  defaultValue?: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label className={labelClass}>
-      Telefone
-      <input
-        name={name}
-        type="tel"
-        inputMode="numeric"
-        placeholder="(98) 90000-0000"
-        defaultValue={defaultValue}
-        disabled={disabled}
-        className={fieldClass}
-      />
-    </label>
-  );
-}
+export { TelefoneInput } from "@/app/admin/(dashboard)/TelefoneInput";
 
 export function GradeTipoSelect({
   name = "tipo",
@@ -368,7 +345,7 @@ export function LocalInput({
         placeholder="Ex.: Igreja Matriz, Salão Paroquial…"
       />
       <datalist id={listId}>
-        {suggestions.map((nome) => (
+        {sortAlpha(suggestions).map((nome) => (
           <option key={nome} value={nome} />
         ))}
       </datalist>
@@ -387,10 +364,11 @@ export function CelebranteSelect({
   options: string[];
   disabled?: boolean;
 }) {
-  const list = [...options];
-  if (defaultValue && !list.includes(defaultValue)) {
-    list.unshift(defaultValue);
-  }
+  const list = sortAlpha(
+    defaultValue && !options.includes(defaultValue)
+      ? [...options, defaultValue]
+      : [...options],
+  );
   return (
     <label className={labelClass}>
       Celebrante
@@ -424,6 +402,9 @@ export function ComunidadeSelect({
   emptyLabel?: string;
   disabled?: boolean;
 }) {
+  const ordered = [...comunidades].sort((a, b) =>
+    a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }),
+  );
   return (
     <label className={labelClass}>
       Comunidade
@@ -434,9 +415,43 @@ export function ComunidadeSelect({
         disabled={disabled}
       >
         <option value="">{emptyLabel}</option>
-        {comunidades.map((c) => (
+        {ordered.map((c) => (
           <option key={c.id} value={c.id}>
             {c.nome}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function SegmentoSelect({
+  name = "segmento_id",
+  defaultValue = "",
+  segmentos,
+  disabled = false,
+}: {
+  name?: string;
+  defaultValue?: string;
+  segmentos: { id: string; nome: string }[];
+  disabled?: boolean;
+}) {
+  const ordered = [...segmentos].sort((a, b) =>
+    a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }),
+  );
+  return (
+    <label className={labelClass}>
+      Segmento
+      <select
+        name={name}
+        className={fieldClass}
+        defaultValue={defaultValue}
+        disabled={disabled}
+      >
+        <option value="">—</option>
+        {ordered.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.nome}
           </option>
         ))}
       </select>

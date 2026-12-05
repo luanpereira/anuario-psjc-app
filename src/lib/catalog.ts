@@ -1,24 +1,62 @@
 /** Shared catalogs for admin forms — patterns mined from Anuário PSJC 2026. */
 
-export const PAPEIS_DIRETORIO = [
+export function formatContatoNome(contato: {
+  nome: string;
+  nome2?: string | null;
+}): string {
+  const a = contato.nome.trim();
+  const b = (contato.nome2 ?? "").trim();
+  return b ? `${a} e ${b}` : a;
+}
+
+export function formatContatoTelefones(contato: {
+  telefone?: string | null;
+  telefone2?: string | null;
+}): string {
+  return [contato.telefone, contato.telefone2]
+    .map((t) => (t ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function sortAlpha<T extends string>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+}
+
+function sortByLabel<T extends { label: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) =>
+    a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base" }),
+  );
+}
+
+export const PAPEIS_DIRETORIO = sortAlpha([
   "Coordenador",
-  "Coordenadora",
-  "Coordenadores",
   "Vice-coordenador",
-  "Vice-coordenadora",
-  "Vice-coordenadores",
+  "Presidente",
+  "Vice-presidente",
   "Secretário",
-  "Secretária",
-  "Secretários",
   "Vice-secretário",
-  "Vice-secretária",
-  "Vice-secretários",
   "Tesoureiro",
-  "Tesoureira",
-  "Tesoureiros",
   "Vice-tesoureiro",
-  "Vice-tesoureira",
-  "Vice-tesoureiros",
+  "Orientador espiritual",
+  "Pároco",
+  "Administrador",
+  "Vigário",
+  "Diácono",
+  "Religioso",
+] as const);
+
+/** Papéis do diretório que entram no seletor de celebrante. */
+export const PAPEIS_CELEBRANTE = sortAlpha([
+  "Pároco",
+  "Administrador",
+  "Vigário",
+  "Diácono",
+  "Religioso",
+] as const);
+
+/** Clero: papéis que usam datas de provisão. */
+export const PAPEIS_COM_PROVISAO = [
   "Pároco",
   "Administrador",
   "Vigário",
@@ -26,38 +64,46 @@ export const PAPEIS_DIRETORIO = [
   "Religioso",
 ] as const;
 
-/** Papéis do diretório que entram no seletor de celebrante. */
-export const PAPEIS_CELEBRANTE = [
-  "Pároco",
-  "Administrador",
-  "Vigário",
-  "Diácono",
-  "Religioso",
-] as const;
+export function isPapelClero(papel: string | null | undefined): boolean {
+  const p = (papel ?? "").trim();
+  return (PAPEIS_COM_PROVISAO as readonly string[]).includes(p);
+}
+
+/** Mandato vigente: sem fim ou fim >= data de referência (YYYY-MM-DD). */
+export function provisaoVigente(
+  contato: { provisao_fim?: string | null },
+  refDate?: string,
+): boolean {
+  const fim = (contato.provisao_fim ?? "").trim().slice(0, 10);
+  if (!fim) return true;
+  const ref =
+    (refDate ?? new Date().toISOString().slice(0, 10)).slice(0, 10);
+  return fim >= ref;
+}
 
 /**
  * Opções fixas de celebrante do calendário 2026
  * (além dos nomes do clero no diretório).
  */
-export const CELEBRANTES_FIXOS = [
+export const CELEBRANTES_FIXOS = sortAlpha([
   "MCP",
   "Colaborador",
   "MESCE",
   "Padres",
-] as const;
+] as const);
 
-export const GRADE_TIPOS = [
+export const GRADE_TIPOS = sortByLabel([
   { value: "missa", label: "Missa" },
   { value: "celebracao", label: "Celebração" },
   { value: "reuniao", label: "Reunião" },
   { value: "adoracao", label: "Adoração" },
   { value: "encontro", label: "Encontro" },
-] as const;
+] as const);
 
 export type GradeTipo = (typeof GRADE_TIPOS)[number]["value"];
 
 /** Títulos recorrentes no calendário de missas/reuniões 2026. */
-export const TITULOS_GRADE = [
+export const TITULOS_GRADE = sortAlpha([
   "Missa",
   "Missa (Crianças)",
   "Missa com Batizado",
@@ -71,10 +117,10 @@ export const TITULOS_GRADE = [
   "Reunião do Batismo",
   "Encontro nas famílias (CEM)",
   "Formação",
-] as const;
+] as const);
 
 /** Títulos frequentes no calendário de atividades. */
-export const TITULOS_EVENTO = [
+export const TITULOS_EVENTO = sortAlpha([
   "Missa",
   "Missa especial",
   "Missa votiva",
@@ -85,7 +131,7 @@ export const TITULOS_EVENTO = [
   "Feriado",
   "Via-Sacra",
   "Assembleia Paroquial",
-] as const;
+] as const);
 
 /**
  * Horários mais usados no anuário 2026 (formato HH:MM).
@@ -117,7 +163,7 @@ export const REGRA_ORDINAIS = ["1º", "2º", "3º", "4º", "5º", "Todo"] as con
 
 export const REGRA_FAIXAS = ["1ª–4ª", "1ª–5ª"] as const;
 
-export const REGRA_DIAS = [
+export const REGRA_DIAS = sortAlpha([
   "Segunda",
   "Terça",
   "Quarta",
@@ -125,9 +171,9 @@ export const REGRA_DIAS = [
   "Sexta",
   "Sábado",
   "Domingo",
-] as const;
+] as const);
 
-export const REGRA_EXTRA = ["Quinzenal", "Rotativo"] as const;
+export const REGRA_EXTRA = sortAlpha(["Quinzenal", "Rotativo"] as const);
 
 export const REGRA_OPCOES = [
   ...REGRA_ORDINAIS,

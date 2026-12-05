@@ -64,6 +64,6 @@ VALUES (
   'a0000000-0000-4000-8000-000000000001',
   2026,
   'Anuário Paróquia São João Calábria 2026',
-  'rascunho'
+  'aberto'
 )
 ON CONFLICT (paroquia_id, ano) DO NOTHING;
