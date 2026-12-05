@@ -1,20 +1,6 @@
-import { createEvento } from "@/app/actions/conteudo";
 import { AdminNav } from "@/app/admin/(dashboard)/AdminNav";
-import { EventoDataAssistente } from "@/app/admin/(dashboard)/EventoDataAssistente";
 import { EventosLista } from "@/app/admin/(dashboard)/EventosLista";
-import {
-  ComunidadeSelect,
-  HomologadoBanner,
-  HorarioRangeInputs,
-  LocalInput,
-  SegmentoSelect,
-  TituloEventoInput,
-} from "@/app/admin/(dashboard)/fields";
-import {
-  fieldClass,
-  labelClass,
-  primaryBtnClass,
-} from "@/app/admin/(dashboard)/form-styles";
+import { HomologadoBanner } from "@/app/admin/(dashboard)/fields";
 import {
   listComunidades,
   listEventos,
@@ -74,6 +60,7 @@ export default async function EventosPage() {
   const soft = eventos.filter(
     (e) => conflictAnalysis.get(e.id)?.nivel === "possivel",
   ).length;
+  const revisados = eventos.filter((e) => e.revisado_em).length;
 
   return (
     <div>
@@ -82,7 +69,18 @@ export default async function EventosPage() {
         Eventos
       </h1>
       <p className="mt-2 text-ink-muted">
-        Calendário datado da edição {edicao?.ano ?? "—"}.
+        Calendário datado da edição {edicao?.ano ?? "—"}. Use o botão{" "}
+        <span className="font-medium text-ink">+ Novo evento</span> para
+        criar sem sair da navegação.
+      </p>
+      <p className="mt-1 text-sm text-ink-muted">
+        Revisão: {revisados}/{eventos.length} confirmados
+        {eventos.length - revisados > 0 ? (
+          <span className="text-pending-review">
+            {" "}
+            · {eventos.length - revisados} pendente(s)
+          </span>
+        ) : null}
       </p>
       <HomologadoBanner show={locked} />
 
@@ -101,43 +99,6 @@ export default async function EventosPage() {
         </div>
       )}
 
-      <section className="mt-8 rounded-lg border border-line bg-white/80 p-5">
-        <h2 className="text-lg font-semibold text-ink">Novo evento</h2>
-        <form action={createEvento} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <fieldset disabled={locked} className="contents">
-            <div className="sm:col-span-2">
-              <TituloEventoInput listId="titulos-novo-evento" />
-            </div>
-            <EventoDataAssistente eventos={agenda} disabled={locked} />
-            <HorarioRangeInputs required />
-            <LocalInput suggestions={locais} listId="locais-novo-evento" />
-            <ComunidadeSelect
-              comunidades={comunidades}
-              emptyLabel="Paroquial"
-            />
-            <SegmentoSelect segmentos={segmentos} />
-            <label className={`sm:col-span-2 ${labelClass}`}>
-              Descrição
-              <textarea name="descricao" rows={2} className={fieldClass} />
-            </label>
-            <label className={labelClass}>
-              Ordem
-              <input
-                name="ordem"
-                type="number"
-                defaultValue={0}
-                className={fieldClass}
-              />
-            </label>
-            <div className="flex items-end">
-              <button type="submit" className={primaryBtnClass}>
-                Adicionar
-              </button>
-            </div>
-          </fieldset>
-        </form>
-      </section>
-
       <EventosLista
         eventos={eventos.map((e) => ({
           id: e.id,
@@ -151,6 +112,8 @@ export default async function EventosPage() {
           comunidade_id: e.comunidade_id,
           segmento_id: e.segmento_id,
           ordem: e.ordem,
+          revisado_em: e.revisado_em,
+          revisado_por: e.revisado_por,
         }))}
         agenda={agenda}
         conflictMap={conflictMap}

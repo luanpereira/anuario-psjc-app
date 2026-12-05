@@ -4,7 +4,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarioMes } from "@/app/admin/(dashboard)/CalendarioMes";
 import {
   formatBr,
+  isDiaEspecial,
   isFeriado,
+  isPontoFacultativo,
   parseYmd,
   type EventoAgendaRef,
 } from "@/app/admin/(dashboard)/calendar-shared";
@@ -28,13 +30,16 @@ function ReminderList({
   if (!day || items.length === 0) return null;
 
   const feriados = items.filter((e) => isFeriado(e.titulo));
+  const pontosFacultativos = items.filter((e) =>
+    isPontoFacultativo(e.titulo),
+  );
   const conflitos = items.filter((e) => e.conflitoNivel === "conflito");
   const possiveis = items.filter(
-    (e) => e.conflitoNivel === "possivel" && !isFeriado(e.titulo),
+    (e) => e.conflitoNivel === "possivel" && !isDiaEspecial(e.titulo),
   );
   const outros = items.filter(
     (e) =>
-      !isFeriado(e.titulo) &&
+      !isDiaEspecial(e.titulo) &&
       e.conflitoNivel !== "conflito" &&
       e.conflitoNivel !== "possivel",
   );
@@ -68,6 +73,18 @@ function ReminderList({
           </p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {feriados.map((e) => (
+              <li key={e.id}>{e.titulo}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {pontosFacultativos.length > 0 && (
+        <div className="rounded-md border border-line bg-ink-muted/5 px-3 py-2 text-sm text-ink-muted">
+          <p className="font-semibold">
+            Lembrete · ponto facultativo nesta data ({day})
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {pontosFacultativos.map((e) => (
               <li key={e.id}>{e.titulo}</li>
             ))}
           </ul>

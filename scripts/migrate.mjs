@@ -40,6 +40,30 @@ try {
       throw error;
     }
   }
+
+  // Heal idempotente: revisão (010) + provisão clero (011).
+  await client.query(`
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE grade_recorrente ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE grade_recorrente ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS provisao_inicio DATE;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS provisao_fim DATE;
+  `);
+  await client.query(`
+    UPDATE contato_diretorio
+    SET papel = 'Administrador',
+        provisao_inicio = '2026-01-01',
+        provisao_fim = '2027-01-31'
+    WHERE nome ILIKE '%Crizantonio%'
+      AND papel = 'Pároco'
+      AND arquivado_em IS NULL
+      AND provisao_inicio IS NULL
+      AND provisao_fim IS NULL;
+  `);
+  console.log("migrate: ensured revisao + provisao columns");
 } finally {
   await client.end();
 }

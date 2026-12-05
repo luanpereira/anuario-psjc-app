@@ -1,5 +1,24 @@
 /** Shared catalogs for admin forms — patterns mined from Anuário PSJC 2026. */
 
+export function formatContatoNome(contato: {
+  nome: string;
+  nome2?: string | null;
+}): string {
+  const a = contato.nome.trim();
+  const b = (contato.nome2 ?? "").trim();
+  return b ? `${a} e ${b}` : a;
+}
+
+export function formatContatoTelefones(contato: {
+  telefone?: string | null;
+  telefone2?: string | null;
+}): string {
+  return [contato.telefone, contato.telefone2]
+    .map((t) => (t ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function sortAlpha<T extends string>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
 }
@@ -13,10 +32,13 @@ function sortByLabel<T extends { label: string }>(items: readonly T[]): T[] {
 export const PAPEIS_DIRETORIO = sortAlpha([
   "Coordenador",
   "Vice-coordenador",
+  "Presidente",
+  "Vice-presidente",
   "Secretário",
   "Vice-secretário",
   "Tesoureiro",
   "Vice-tesoureiro",
+  "Orientador espiritual",
   "Pároco",
   "Administrador",
   "Vigário",
@@ -32,6 +54,32 @@ export const PAPEIS_CELEBRANTE = sortAlpha([
   "Diácono",
   "Religioso",
 ] as const);
+
+/** Clero: papéis que usam datas de provisão. */
+export const PAPEIS_COM_PROVISAO = [
+  "Pároco",
+  "Administrador",
+  "Vigário",
+  "Diácono",
+  "Religioso",
+] as const;
+
+export function isPapelClero(papel: string | null | undefined): boolean {
+  const p = (papel ?? "").trim();
+  return (PAPEIS_COM_PROVISAO as readonly string[]).includes(p);
+}
+
+/** Mandato vigente: sem fim ou fim >= data de referência (YYYY-MM-DD). */
+export function provisaoVigente(
+  contato: { provisao_fim?: string | null },
+  refDate?: string,
+): boolean {
+  const fim = (contato.provisao_fim ?? "").trim().slice(0, 10);
+  if (!fim) return true;
+  const ref =
+    (refDate ?? new Date().toISOString().slice(0, 10)).slice(0, 10);
+  return fim >= ref;
+}
 
 /**
  * Opções fixas de celebrante do calendário 2026

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { emptyToNull, formInt, requireAdmin } from "@/lib/admin";
 import {
+  isPapelClero,
   normalizeTelefone,
   parseGradeTipo,
   REGRA_OPCOES,
@@ -12,6 +13,29 @@ import {
 import { rememberLocal } from "@/lib/data";
 import { getEdicaoTrabalho } from "@/lib/edicao-context";
 import { sql } from "@/lib/db";
+
+function parseProvisaoDate(value: FormDataEntryValue | null): string | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    throw new Error("Data de provisão inválida");
+  }
+  return text;
+}
+
+function provisaoFields(formData: FormData): {
+  inicio: string | null;
+  fim: string | null;
+} {
+  const papel = emptyToNull(formData.get("papel"));
+  if (!isPapelClero(papel)) {
+    return { inicio: null, fim: null };
+  }
+  return {
+    inicio: parseProvisaoDate(formData.get("provisao_inicio")),
+    fim: parseProvisaoDate(formData.get("provisao_fim")),
+  };
+}
 
 async function currentEdicaoId() {
   const edicao = await getEdicaoTrabalho();
@@ -58,11 +82,12 @@ function parseRegra(formData: FormData): string {
 export async function createContato(formData: FormData) {
   await requireAdmin();
   const edicaoId = await currentEdicaoId();
+  const provisao = provisaoFields(formData);
   await sql(
     `insert into contato_diretorio
       (edicao_id, nome, nome2, papel, telefone, telefone2, comunidade_id,
-       segmento_id, ordem)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+       segmento_id, ordem, provisao_inicio, provisao_fim)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::date, $11::date)`,
     [
       edicaoId,
       String(formData.get("nome") ?? "").trim(),
@@ -73,6 +98,8 @@ export async function createContato(formData: FormData) {
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
+      provisao.inicio,
+      provisao.fim,
     ],
   );
   revalidateConteudo();
@@ -83,11 +110,14 @@ export async function updateContato(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
   const id = String(formData.get("id") ?? "");
+  const provisao = provisaoFields(formData);
   await sql(
     `update contato_diretorio
      set nome = $2, nome2 = $3, papel = $4, telefone = $5, telefone2 = $6,
-         comunidade_id = $7, segmento_id = $8, ordem = $9
-     where id = $1`,
+         comunidade_id = $7, segmento_id = $8, ordem = $9,
+         provisao_inicio = $10::date, provisao_fim = $11::date,
+         revisado_em = null, revisado_por = null
+     where id = $1 and arquivado_em is null`,
     [
       id,
       String(formData.get("nome") ?? "").trim(),
@@ -98,6 +128,8 @@ export async function updateContato(formData: FormData) {
       emptyToNull(formData.get("comunidade_id")),
       emptyToNull(formData.get("segmento_id")),
       formInt(formData.get("ordem")),
+      provisao.inicio,
+      provisao.fim,
     ],
   );
   revalidateConteudo();
@@ -107,9 +139,12 @@ export async function updateContato(formData: FormData) {
 export async function deleteContato(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
-  await sql(`delete from contato_diretorio where id = $1`, [
-    String(formData.get("id") ?? ""),
-  ]);
+  await sql(
+    `update contato_diretorio
+     set arquivado_em = now()
+     where id = $1 and arquivado_em is null`,
+    [String(formData.get("id") ?? "")],
+  );
   revalidateConteudo();
   redirect("/admin/diretorio");
 }
@@ -153,8 +188,9 @@ export async function updateGrade(formData: FormData) {
     `update grade_recorrente
      set tipo = $2, titulo = $3, regra = $4, horario = $5, horario_fim = $6,
          local = $7, comunidade_id = $8, segmento_id = $9, celebrante = $10,
-         observacoes = $11, ordem = $12
-     where id = $1`,
+         observacoes = $11, ordem = $12,
+         revisado_em = null, revisado_por = null
+     where id = $1 and arquivado_em is null`,
     [
       id,
       parseGradeTipo(formData.get("tipo")),
@@ -177,9 +213,12 @@ export async function updateGrade(formData: FormData) {
 export async function deleteGrade(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
-  await sql(`delete from grade_recorrente where id = $1`, [
-    String(formData.get("id") ?? ""),
-  ]);
+  await sql(
+    `update grade_recorrente
+     set arquivado_em = now()
+     where id = $1 and arquivado_em is null`,
+    [String(formData.get("id") ?? "")],
+  );
   revalidateConteudo();
   redirect("/admin/grades");
 }
@@ -209,7 +248,6 @@ export async function createEvento(formData: FormData) {
     ],
   );
   revalidateConteudo();
-  redirect("/admin/eventos");
 }
 
 export async function updateEvento(formData: FormData) {
@@ -222,8 +260,9 @@ export async function updateEvento(formData: FormData) {
     `update evento
      set titulo = $2, descricao = $3, data_inicio = $4::date,
          data_fim = $5::date, horario = $6, horario_fim = $7, local = $8,
-         comunidade_id = $9, segmento_id = $10, ordem = $11
-     where id = $1`,
+         comunidade_id = $9, segmento_id = $10, ordem = $11,
+         revisado_em = null, revisado_por = null
+     where id = $1 and arquivado_em is null`,
     [
       id,
       String(formData.get("titulo") ?? "").trim(),
@@ -245,9 +284,12 @@ export async function updateEvento(formData: FormData) {
 export async function deleteEvento(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
-  await sql(`delete from evento where id = $1`, [
-    String(formData.get("id") ?? ""),
-  ]);
+  await sql(
+    `update evento
+     set arquivado_em = now()
+     where id = $1 and arquivado_em is null`,
+    [String(formData.get("id") ?? "")],
+  );
   revalidateConteudo();
   redirect("/admin/eventos");
 }
@@ -277,7 +319,7 @@ export async function updatePagina(formData: FormData) {
   await sql(
     `update pagina_conteudo
      set titulo = $2, corpo = $3, ordem = $4, visivel = $5
-     where id = $1`,
+     where id = $1 and arquivado_em is null`,
     [
       id,
       String(formData.get("titulo") ?? "").trim(),
@@ -293,9 +335,50 @@ export async function updatePagina(formData: FormData) {
 export async function deletePagina(formData: FormData) {
   await requireAdmin();
   await currentEdicaoId();
-  await sql(`delete from pagina_conteudo where id = $1`, [
-    String(formData.get("id") ?? ""),
-  ]);
+  await sql(
+    `update pagina_conteudo
+     set arquivado_em = now()
+     where id = $1 and arquivado_em is null`,
+    [String(formData.get("id") ?? "")],
+  );
   revalidateConteudo();
   redirect("/admin/paginas");
+}
+
+const REVISAO_TABELAS = {
+  contato: "contato_diretorio",
+  grade: "grade_recorrente",
+  evento: "evento",
+} as const;
+
+export type RevisaoTipo = keyof typeof REVISAO_TABELAS;
+
+export async function toggleRevisao(formData: FormData) {
+  const session = await requireAdmin();
+  await currentEdicaoId();
+  const id = String(formData.get("id") ?? "").trim();
+  const tipo = String(formData.get("tipo") ?? "").trim() as RevisaoTipo;
+  const next = String(formData.get("revisado") ?? "") === "1";
+  const table = REVISAO_TABELAS[tipo];
+  if (!id || !table) {
+    throw new Error("Revisão inválida");
+  }
+  const email = session?.user?.email?.toLowerCase() ?? null;
+  if (next) {
+    if (!email) throw new Error("Sessão sem e-mail");
+    await sql(
+      `update ${table}
+       set revisado_em = now(), revisado_por = $2
+       where id = $1 and arquivado_em is null`,
+      [id, email],
+    );
+  } else {
+    await sql(
+      `update ${table}
+       set revisado_em = null, revisado_por = null
+       where id = $1 and arquivado_em is null`,
+      [id],
+    );
+  }
+  revalidateConteudo();
 }

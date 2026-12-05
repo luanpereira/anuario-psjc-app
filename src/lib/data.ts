@@ -67,13 +67,19 @@ export async function seedFeriadosNaEdicao(
          select 1 from evento e
          where e.edicao_id = $1
            and e.data_inicio = $4::date
-           and e.titulo = $2
+           and (
+             e.titulo = $2
+             or e.titulo ilike 'Feriado%'
+             or e.titulo ilike 'Ponto facultativo%'
+           )
        )
        returning id`,
       [
         edicaoId,
         titulo,
-        `${f.ambito === "nacional" ? "Nacional" : f.ambito === "estadual" ? "Estadual" : "Municipal"} · carregado automaticamente ao criar o anuário.`,
+        f.natureza === "ponto_facultativo"
+          ? "Ponto facultativo · calendário oficial São Luís/MA (Prefeitura / Diário Oficial)."
+          : `${f.ambito === "nacional" ? "Nacional" : f.ambito === "estadual" ? "Estadual" : "Municipal"} · carregado automaticamente ao criar o anuário.`,
         f.data,
         index,
       ],
@@ -164,26 +170,16 @@ export type ContatoDiretorio = {
   ordem: number;
   comunidade_nome: string | null;
   segmento_nome: string | null;
+  revisado_em: string | null;
+  revisado_por: string | null;
+  provisao_inicio: string | null;
+  provisao_fim: string | null;
 };
 
-export function formatContatoNome(contato: {
-  nome: string;
-  nome2?: string | null;
-}): string {
-  const a = contato.nome.trim();
-  const b = (contato.nome2 ?? "").trim();
-  return b ? `${a} e ${b}` : a;
-}
-
-export function formatContatoTelefones(contato: {
-  telefone?: string | null;
-  telefone2?: string | null;
-}): string {
-  return [contato.telefone, contato.telefone2]
-    .map((t) => (t ?? "").trim())
-    .filter(Boolean)
-    .join(" · ");
-}
+export {
+  formatContatoNome,
+  formatContatoTelefones,
+} from "@/lib/catalog";
 
 export type GradeRecorrente = {
   id: string;
@@ -201,6 +197,8 @@ export type GradeRecorrente = {
   ordem: number;
   comunidade_nome: string | null;
   segmento_nome: string | null;
+  revisado_em: string | null;
+  revisado_por: string | null;
 };
 
 export type Evento = {
@@ -218,7 +216,28 @@ export type Evento = {
   ordem: number;
   comunidade_nome: string | null;
   segmento_nome: string | null;
+  revisado_em: string | null;
+  revisado_por: string | null;
 };
+
+export type RevisaoContagem = {
+  total: number;
+  revisados: number;
+};
+
+export type RevisaoResumo = {
+  contatos: RevisaoContagem;
+  grades: RevisaoContagem;
+  eventos: RevisaoContagem;
+};
+
+export function revisaoCompleta(resumo: RevisaoResumo): boolean {
+  return (
+    resumo.contatos.total === resumo.contatos.revisados &&
+    resumo.grades.total === resumo.grades.revisados &&
+    resumo.eventos.total === resumo.eventos.revisados
+  );
+}
 
 export type PaginaConteudo = {
   id: string;
@@ -235,11 +254,14 @@ export async function listContatosDiretorio(
   return sql<ContatoDiretorio>(
     `select c.id, c.edicao_id, c.nome, coalesce(c.nome2, '') as nome2,
             c.papel, c.telefone, c.telefone2, c.comunidade_id,
-            c.segmento_id, c.ordem, co.nome as comunidade_nome, s.nome as segmento_nome
+            c.segmento_id, c.ordem, co.nome as comunidade_nome, s.nome as segmento_nome,
+            c.revisado_em::text as revisado_em, c.revisado_por,
+            c.provisao_inicio::text as provisao_inicio,
+            c.provisao_fim::text as provisao_fim
      from contato_diretorio c
      left join comunidade co on co.id = c.comunidade_id
      left join segmento s on s.id = c.segmento_id
-     where c.edicao_id = $1
+     where c.edicao_id = $1 and c.arquivado_em is null
      order by c.ordem, c.nome`,
     [edicaoId],
   );
@@ -252,11 +274,12 @@ export async function listGradesRecorrentes(
     `select g.id, g.edicao_id, g.tipo, g.titulo, g.regra, g.horario,
             coalesce(g.horario_fim, '') as horario_fim, g.local,
             g.comunidade_id, g.segmento_id, g.celebrante, g.observacoes, g.ordem,
-            co.nome as comunidade_nome, s.nome as segmento_nome
+            co.nome as comunidade_nome, s.nome as segmento_nome,
+            g.revisado_em::text as revisado_em, g.revisado_por
      from grade_recorrente g
      left join comunidade co on co.id = g.comunidade_id
      left join segmento s on s.id = g.segmento_id
-     where g.edicao_id = $1
+     where g.edicao_id = $1 and g.arquivado_em is null
      order by g.ordem, g.titulo`,
     [edicaoId],
   );
@@ -269,14 +292,41 @@ export async function listEventos(edicaoId: string): Promise<Evento[]> {
             e.data_fim::text as data_fim,
             e.horario, coalesce(e.horario_fim, '') as horario_fim, e.local,
             e.comunidade_id, e.segmento_id, e.ordem,
-            co.nome as comunidade_nome, s.nome as segmento_nome
+            co.nome as comunidade_nome, s.nome as segmento_nome,
+            e.revisado_em::text as revisado_em, e.revisado_por
      from evento e
      left join comunidade co on co.id = e.comunidade_id
      left join segmento s on s.id = e.segmento_id
-     where e.edicao_id = $1
+     where e.edicao_id = $1 and e.arquivado_em is null
      order by e.data_inicio, e.horario, e.ordem, e.titulo`,
     [edicaoId],
   );
+}
+
+async function countRevisaoTabela(
+  table: "contato_diretorio" | "grade_recorrente" | "evento",
+  edicaoId: string,
+): Promise<RevisaoContagem> {
+  const rows = await sql<{ total: string; revisados: string }>(
+    `select count(*)::text as total,
+            count(*) filter (where revisado_em is not null)::text as revisados
+     from ${table}
+     where edicao_id = $1 and arquivado_em is null`,
+    [edicaoId],
+  );
+  return {
+    total: Number(rows[0]?.total ?? 0),
+    revisados: Number(rows[0]?.revisados ?? 0),
+  };
+}
+
+export async function countRevisao(edicaoId: string): Promise<RevisaoResumo> {
+  const [contatos, grades, eventos] = await Promise.all([
+    countRevisaoTabela("contato_diretorio", edicaoId),
+    countRevisaoTabela("grade_recorrente", edicaoId),
+    countRevisaoTabela("evento", edicaoId),
+  ]);
+  return { contatos, grades, eventos };
 }
 
 export async function listPaginasConteudo(
@@ -285,7 +335,7 @@ export async function listPaginasConteudo(
   return sql<PaginaConteudo>(
     `select id, edicao_id, titulo, corpo, ordem, visivel
      from pagina_conteudo
-     where edicao_id = $1
+     where edicao_id = $1 and arquivado_em is null
      order by ordem, titulo`,
     [edicaoId],
   );
@@ -297,7 +347,7 @@ export async function listPaginasPublicas(
   return sql<PaginaConteudo>(
     `select id, edicao_id, titulo, corpo, ordem, visivel
      from pagina_conteudo
-     where edicao_id = $1 and visivel = true
+     where edicao_id = $1 and visivel = true and arquivado_em is null
      order by ordem, titulo`,
     [edicaoId],
   );
@@ -312,11 +362,11 @@ export async function listLocaisSugeridos(): Promise<string[]> {
   );
   const fromGrades = await sql<{ nome: string }>(
     `select distinct local as nome from grade_recorrente
-     where local is not null and btrim(local) <> ''`,
+     where local is not null and btrim(local) <> '' and arquivado_em is null`,
   );
   const fromEventos = await sql<{ nome: string }>(
     `select distinct local as nome from evento
-     where local is not null and btrim(local) <> ''`,
+     where local is not null and btrim(local) <> '' and arquivado_em is null`,
   );
   const set = new Set<string>();
   for (const row of [...fromTable, ...fromGrades, ...fromEventos]) {
@@ -339,19 +389,26 @@ export async function rememberLocal(nome: string | null | undefined) {
   );
 }
 
-/** Celebrantes: directory clergy for the edition + fixed MCP/Colaborador. */
+/** Celebrantes: clero com provisão vigente + fixos MCP/Colaborador. */
 export async function listCelebrantes(edicaoId: string): Promise<string[]> {
-  const { PAPEIS_CELEBRANTE, CELEBRANTES_FIXOS } = await import(
-    "@/lib/catalog"
-  );
-  const rows = await sql<{ nome: string; nome2: string }>(
-    `select nome, coalesce(nome2, '') as nome2 from contato_diretorio
-     where edicao_id = $1 and papel = any($2::text[])
+  const { PAPEIS_CELEBRANTE, CELEBRANTES_FIXOS, provisaoVigente } =
+    await import("@/lib/catalog");
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = await sql<{
+    nome: string;
+    nome2: string;
+    provisao_fim: string | null;
+  }>(
+    `select nome, coalesce(nome2, '') as nome2,
+            provisao_fim::text as provisao_fim
+     from contato_diretorio
+     where edicao_id = $1 and papel = any($2::text[]) and arquivado_em is null
      order by nome`,
     [edicaoId, [...PAPEIS_CELEBRANTE]],
   );
   const names = new Set<string>();
   for (const row of rows) {
+    if (!provisaoVigente(row, today)) continue;
     const a = row.nome.trim();
     const b = row.nome2.trim();
     if (a) names.add(a);

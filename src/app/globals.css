@@ -16,6 +16,8 @@
   --possible: #6d28d9;
   /* Evento cadastrado = esverdeado alinhado à marca */
   --event: #1a7a6d;
+  /* Registro ainda não revisado */
+  --pending-review: #a16207;
   --background: var(--paper);
   --foreground: var(--ink);
 }
@@ -36,6 +38,7 @@
   --color-conflict: var(--conflict);
   --color-possible: var(--possible);
   --color-event: var(--event);
+  --color-pending-review: var(--pending-review);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
 }

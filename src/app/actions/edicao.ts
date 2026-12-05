@@ -5,15 +5,18 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import {
+  countRevisao,
   getEdicaoById,
   getParoquia,
   listEventos,
+  revisaoCompleta,
   seedFeriadosNaEdicao,
 } from "@/lib/data";
 import { sql } from "@/lib/db";
 import { EDICAO_COOKIE } from "@/lib/edicao-context";
 import { editionHasHardConflicts } from "@/lib/event-conflicts";
 import { UFS_BRASIL } from "@/lib/feriados";
+import { importDiretorioGradesFromPdf2026 } from "@/lib/import-2026";
 
 function revalidateAll() {
   revalidatePath("/");
@@ -67,6 +70,10 @@ export async function updateEdicaoStatus(formData: FormData) {
     if (hasConflict) {
       redirect("/admin?error=conflitos");
     }
+    const revisao = await countRevisao(found.id);
+    if (!revisaoCompleta(revisao)) {
+      redirect("/admin?error=revisao");
+    }
   }
 
   await sql(
@@ -115,6 +122,23 @@ export async function carregarFeriadosEdicao(formData: FormData) {
   await seedFeriadosNaEdicao(edicao.id, edicao.ano, paroquia.uf, paroquia.cidade);
   revalidateAll();
   redirect("/admin/eventos");
+}
+
+export async function importarDiretorioMissas2026(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("edicao_id") ?? "").trim();
+  const edicao = id ? await getEdicaoById(id) : null;
+  if (!edicao) redirect("/admin?error=edicao");
+  if (edicao.ano !== 2027) redirect("/admin?error=ano");
+  if (edicao.status === "homologado") redirect("/admin?error=homologado");
+
+  try {
+    await importDiretorioGradesFromPdf2026(edicao.id);
+  } catch {
+    redirect("/admin?error=import");
+  }
+  revalidateAll();
+  redirect("/admin/diretorio");
 }
 
 export async function createEdicao(formData: FormData) {

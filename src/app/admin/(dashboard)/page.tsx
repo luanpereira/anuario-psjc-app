@@ -1,6 +1,7 @@
 import {
   carregarFeriadosEdicao,
   createEdicao,
+  importarDiretorioMissas2026,
   selectEdicao,
   updateEdicaoStatus,
   updateParoquiaLocalidade,
@@ -13,8 +14,10 @@ import {
   primaryBtnClass,
   secondaryBtnClass,
 } from "@/app/admin/(dashboard)/form-styles";
+import { RevisaoProgressChart } from "@/app/admin/(dashboard)/RevisaoProgressChart";
 import {
   countByTipo,
+  countRevisao,
   getParoquia,
   listComunidades,
   listContatosDiretorio,
@@ -23,6 +26,7 @@ import {
   listGradesRecorrentes,
   listPaginasConteudo,
   listSegmentos,
+  revisaoCompleta,
   usingLocalDatabase,
 } from "@/lib/data";
 import { getEdicaoTrabalho } from "@/lib/edicao-context";
@@ -64,14 +68,26 @@ export default async function AdminDashboardPage({
       listSegmentos(),
       countByTipo(),
     ]);
-  const [contatos, grades, eventos, paginas] = edicao
+  const [contatos, grades, eventos, paginas, revisao] = edicao
     ? await Promise.all([
         listContatosDiretorio(edicao.id),
         listGradesRecorrentes(edicao.id),
         listEventos(edicao.id),
         listPaginasConteudo(edicao.id),
+        countRevisao(edicao.id),
       ])
-    : [[], [], [], []];
+    : [
+        [],
+        [],
+        [],
+        [],
+        {
+          contatos: { total: 0, revisados: 0 },
+          grades: { total: 0, revisados: 0 },
+          eventos: { total: 0, revisados: 0 },
+        },
+      ];
+  const tudoRevisado = revisaoCompleta(revisao);
 
   const conflictAnalysis = analyzeEventConflicts(
     eventos.map((e) => ({
@@ -116,7 +132,11 @@ export default async function AdminDashboardPage({
           <p className="mt-3 text-sm text-danger">
             {params.error === "conflitos"
               ? "Não é possível homologar: existem eventos em conflito (mesma data, horário e local). Possíveis conflitos são permitidos."
-              : `Não foi possível concluir a ação (${params.error}).`}
+              : params.error === "revisao"
+                ? "Não é possível homologar: ainda há registros sem revisão em diretório, grades ou eventos."
+                : params.error === "import"
+                  ? "Falha ao importar diretório/missas do Anuário 2026. Verifique o texto extraído em data/."
+                  : `Não foi possível concluir a ação (${params.error}).`}
           </p>
         )}
       </div>
@@ -167,13 +187,41 @@ export default async function AdminDashboardPage({
                 <p className="text-xs text-danger">
                   Homologação bloqueada: {hardConflicts} evento(s) em conflito.
                 </p>
+              ) : null}
+              {!tudoRevisado ? (
+                <p className="text-xs text-pending-review">
+                  Homologação bloqueada: revise todos os registros (diretório{" "}
+                  {revisao.contatos.revisados}/{revisao.contatos.total}, grades{" "}
+                  {revisao.grades.revisados}/{revisao.grades.total}, eventos{" "}
+                  {revisao.eventos.revisados}/{revisao.eventos.total}).
+                </p>
               ) : (
                 <p className="text-xs text-ink-muted">
-                  Possíveis conflitos não impedem a homologação.
+                  Revisão completa. Possíveis conflitos não impedem a
+                  homologação.
                 </p>
               )}
             </form>
           )}
+        </div>
+
+        <div className="mt-4 grid gap-4 rounded-md border border-line bg-paper/60 p-4 sm:grid-cols-[1fr_minmax(14rem,1.1fr)] sm:items-center">
+          <div className="text-sm text-ink-muted">
+            <p className="font-medium text-ink">Progresso da revisão</p>
+            <ul className="mt-1 list-disc pl-4">
+              <li>
+                Diretório: {revisao.contatos.revisados}/
+                {revisao.contatos.total}
+              </li>
+              <li>
+                Grades: {revisao.grades.revisados}/{revisao.grades.total}
+              </li>
+              <li>
+                Eventos: {revisao.eventos.revisados}/{revisao.eventos.total}
+              </li>
+            </ul>
+          </div>
+          <RevisaoProgressChart revisao={revisao} />
         </div>
 
         {edicao?.descricao ? (
@@ -187,18 +235,35 @@ export default async function AdminDashboardPage({
         )}
 
         {edicao && edicao.status === "aberto" && (
-          <form action={carregarFeriadosEdicao} className="mt-4">
-            <input type="hidden" name="edicao_id" value={edicao.id} />
-            <button type="submit" className={secondaryBtnClass}>
-              Carregar feriados em Eventos
-            </button>
-            <p className="mt-2 text-xs text-ink-muted">
-              Inclui nacionais
-              {paroquia?.uf ? `, estaduais (${paroquia.uf})` : ""}
-              {paroquia?.cidade ? ` e municipais (${paroquia.cidade})` : ""}{" "}
-              do ano {edicao.ano}, sem duplicar os que já existem.
-            </p>
-          </form>
+          <div className="mt-4 space-y-4">
+            <form action={carregarFeriadosEdicao}>
+              <input type="hidden" name="edicao_id" value={edicao.id} />
+              <button type="submit" className={secondaryBtnClass}>
+                Carregar feriados e pontos facultativos
+              </button>
+              <p className="mt-2 text-xs text-ink-muted">
+                Nacionais + estaduais
+                {paroquia?.uf ? ` (${paroquia.uf})` : ""}
+                {paroquia?.cidade
+                  ? ` + municipais/PF de ${paroquia.cidade}`
+                  : ""}{" "}
+                do ano {edicao.ano} (fonte: calendário oficial da Prefeitura /
+                Diário Oficial para São Luís). Sem duplicar.
+              </p>
+            </form>
+            {edicao.ano === 2027 && (
+              <form action={importarDiretorioMissas2026}>
+                <input type="hidden" name="edicao_id" value={edicao.id} />
+                <button type="submit" className={secondaryBtnClass}>
+                  Carregar diretório e missas do Anuário 2026
+                </button>
+                <p className="mt-2 text-xs text-ink-muted">
+                  Faz backup, arquiva contatos/grades atuais de 2027 e importa
+                  do PDF 2026 como não revisados.
+                </p>
+              </form>
+            )}
+          </div>
         )}
       </section>
 

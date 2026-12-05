@@ -130,7 +130,7 @@ export default async function PaginasPage() {
                 <form action={deletePagina} className="mt-3">
                   <input type="hidden" name="id" value={pagina.id} />
                   <button type="submit" className={dangerBtnClass}>
-                    Excluir
+                    Arquivar
                   </button>
                 </form>
               )}

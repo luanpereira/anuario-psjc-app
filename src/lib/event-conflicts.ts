@@ -68,11 +68,12 @@ function timeRange(e: EventoConflitoInput): { start: number; end: number } | nul
   return { start, end: Math.max(end, start) };
 }
 
+/** Intervalos semiabertos [início, fim): encerrar às 17h e começar às 17h não conflita. */
 function timesOverlap(a: EventoConflitoInput, b: EventoConflitoInput): boolean {
   const ra = timeRange(a);
   const rb = timeRange(b);
   if (!ra || !rb) return false;
-  return ra.start <= rb.end && rb.start <= ra.end;
+  return ra.start < rb.end && rb.start < ra.end;
 }
 
 function localsEqual(a: EventoConflitoInput, b: EventoConflitoInput): boolean {

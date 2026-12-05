@@ -89,4 +89,31 @@ async function applyLocalMigrations(db: PGlite) {
     await db.exec(await readFile(`migrations/${file}`, "utf8"));
     await db.query("insert into schema_migrations (name) values ($1)", [file]);
   }
+
+  // Heal: colunas de revisão e provisão do clero.
+  await db.exec(`
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE grade_recorrente ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE grade_recorrente ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS revisado_em TIMESTAMPTZ;
+    ALTER TABLE evento ADD COLUMN IF NOT EXISTS revisado_por TEXT;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS provisao_inicio DATE;
+    ALTER TABLE contato_diretorio ADD COLUMN IF NOT EXISTS provisao_fim DATE;
+  `);
+
+  // Seed/heal: Pe. Crizantonio como Administrador até 31/jan/2027
+  // (edição 2027 — Pároco a definir). Só aplica se ainda está como Pároco
+  // sem datas de provisão.
+  await db.exec(`
+    UPDATE contato_diretorio
+    SET papel = 'Administrador',
+        provisao_inicio = '2026-01-01',
+        provisao_fim = '2027-01-31'
+    WHERE nome ILIKE '%Crizantonio%'
+      AND papel = 'Pároco'
+      AND arquivado_em IS NULL
+      AND provisao_inicio IS NULL
+      AND provisao_fim IS NULL;
+  `);
 }

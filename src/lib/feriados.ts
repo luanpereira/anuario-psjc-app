@@ -1,11 +1,14 @@
-/** Feriados BR (nacionais + regras estaduais/municipais parametrizadas). */
+/** Feriados BR + pontos facultativos (São Luís/MA curados do Diário Oficial). */
 
 export type AmbitoFeriado = "nacional" | "estadual" | "municipal";
+
+export type NaturezaFeriado = "feriado" | "ponto_facultativo";
 
 export type Feriado = {
   data: string; // YYYY-MM-DD
   titulo: string;
   ambito: AmbitoFeriado;
+  natureza: NaturezaFeriado;
 };
 
 const AMBITO_LABEL: Record<AmbitoFeriado, string> = {
@@ -15,6 +18,9 @@ const AMBITO_LABEL: Record<AmbitoFeriado, string> = {
 };
 
 export function feriadoEventoTitulo(f: Feriado): string {
+  if (f.natureza === "ponto_facultativo") {
+    return `Ponto facultativo — ${f.titulo}`;
+  }
   return `${AMBITO_LABEL[f.ambito]} — ${f.titulo}`;
 }
 
@@ -53,50 +59,74 @@ export function pascoa(year: number): { y: number; m: number; d: number } {
 
 function nacionais(ano: number): Feriado[] {
   const p = pascoa(ano);
-  const list: Feriado[] = [
-    { data: ymd(ano, 1, 1), titulo: "Confraternização Universal", ambito: "nacional" },
+  return [
     {
-      data: addDays(p.y, p.m, p.d, -48),
-      titulo: "Carnaval (segunda-feira)",
+      data: ymd(ano, 1, 1),
+      titulo: "Confraternização Universal",
       ambito: "nacional",
-    },
-    {
-      data: addDays(p.y, p.m, p.d, -47),
-      titulo: "Carnaval (terça-feira)",
-      ambito: "nacional",
+      natureza: "feriado",
     },
     {
       data: addDays(p.y, p.m, p.d, -2),
       titulo: "Sexta-feira Santa",
       ambito: "nacional",
+      natureza: "feriado",
     },
-    { data: ymd(ano, 4, 21), titulo: "Tiradentes", ambito: "nacional" },
-    { data: ymd(ano, 5, 1), titulo: "Dia do Trabalho", ambito: "nacional" },
+    {
+      data: ymd(ano, 4, 21),
+      titulo: "Tiradentes",
+      ambito: "nacional",
+      natureza: "feriado",
+    },
+    {
+      data: ymd(ano, 5, 1),
+      titulo: "Dia do Trabalho",
+      ambito: "nacional",
+      natureza: "feriado",
+    },
     {
       data: addDays(p.y, p.m, p.d, 60),
       titulo: "Corpus Christi",
       ambito: "nacional",
+      natureza: "feriado",
     },
-    { data: ymd(ano, 9, 7), titulo: "Independência do Brasil", ambito: "nacional" },
+    {
+      data: ymd(ano, 9, 7),
+      titulo: "Independência do Brasil",
+      ambito: "nacional",
+      natureza: "feriado",
+    },
     {
       data: ymd(ano, 10, 12),
       titulo: "Nossa Senhora Aparecida",
       ambito: "nacional",
+      natureza: "feriado",
     },
-    { data: ymd(ano, 11, 2), titulo: "Finados", ambito: "nacional" },
+    {
+      data: ymd(ano, 11, 2),
+      titulo: "Finados",
+      ambito: "nacional",
+      natureza: "feriado",
+    },
     {
       data: ymd(ano, 11, 15),
       titulo: "Proclamação da República",
       ambito: "nacional",
+      natureza: "feriado",
     },
     {
       data: ymd(ano, 11, 20),
       titulo: "Dia Nacional de Zumbi e da Consciência Negra",
       ambito: "nacional",
+      natureza: "feriado",
     },
-    { data: ymd(ano, 12, 25), titulo: "Natal", ambito: "nacional" },
+    {
+      data: ymd(ano, 12, 25),
+      titulo: "Natal",
+      ambito: "nacional",
+      natureza: "feriado",
+    },
   ];
-  return list;
 }
 
 /** Feriados estaduais conhecidos por UF. */
@@ -108,6 +138,7 @@ function estaduais(ano: number, uf: string): Feriado[] {
         data: ymd(ano, 7, 28),
         titulo: "Adesão do Maranhão à Independência do Brasil",
         ambito: "estadual",
+        natureza: "feriado",
       },
     ];
   }
@@ -123,20 +154,81 @@ function normalizeCity(value: string): string {
     .trim();
 }
 
-/** Feriados municipais conhecidos por UF + cidade. */
-function municipais(ano: number, uf: string, cidade: string): Feriado[] {
+function isSaoLuis(uf: string, cidade: string): boolean {
   const u = uf.trim().toUpperCase();
   const c = normalizeCity(cidade);
-  if (u === "MA" && (c === "sao luis" || c === "sao luis do maranhao")) {
-    return [
-      {
-        data: ymd(ano, 9, 8),
-        titulo: "Padroeira de São Luís — Nossa Senhora da Vitória",
-        ambito: "municipal",
-      },
-    ];
-  }
-  return [];
+  return u === "MA" && (c === "sao luis" || c === "sao luis do maranhao");
+}
+
+/** Feriados municipais — São Luís/MA (calendário oficial da Prefeitura). */
+function municipais(ano: number, uf: string, cidade: string): Feriado[] {
+  if (!isSaoLuis(uf, cidade)) return [];
+  return [
+    {
+      data: ymd(ano, 6, 29),
+      titulo: "Dia de São Pedro",
+      ambito: "municipal",
+      natureza: "feriado",
+    },
+    {
+      data: ymd(ano, 9, 8),
+      titulo: "Natividade de Nossa Senhora / Aniversário da Cidade",
+      ambito: "municipal",
+      natureza: "feriado",
+    },
+    {
+      data: ymd(ano, 12, 8),
+      titulo: "Dia de Nossa Senhora da Conceição",
+      ambito: "municipal",
+      natureza: "feriado",
+    },
+  ];
+}
+
+/**
+ * Pontos facultativos recorrentes — São Luís/MA.
+ * Datas móveis via Páscoa; servidor público usa 28/10 como base.
+ */
+function pontosFacultativosSaoLuis(ano: number): Feriado[] {
+  const p = pascoa(ano);
+  return [
+    {
+      data: addDays(p.y, p.m, p.d, -48),
+      titulo: "Carnaval (segunda-feira)",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+    {
+      data: addDays(p.y, p.m, p.d, -47),
+      titulo: "Carnaval (terça-feira)",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+    {
+      data: addDays(p.y, p.m, p.d, -46),
+      titulo: "Quarta-feira de Cinzas",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+    {
+      data: addDays(p.y, p.m, p.d, -3),
+      titulo: "Quinta-feira Santa",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+    {
+      data: ymd(ano, 6, 30),
+      titulo: "Dia de São Marçal",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+    {
+      data: ymd(ano, 10, 28),
+      titulo: "Dia do Servidor Público",
+      ambito: "municipal",
+      natureza: "ponto_facultativo",
+    },
+  ];
 }
 
 export function listFeriados(
@@ -148,6 +240,7 @@ export function listFeriados(
     ...nacionais(ano),
     ...estaduais(ano, uf),
     ...municipais(ano, uf, cidade),
+    ...(isSaoLuis(uf, cidade) ? pontosFacultativosSaoLuis(ano) : []),
   ];
   const byDate = new Map<string, Feriado>();
   for (const f of all) {
@@ -156,9 +249,19 @@ export function listFeriados(
       byDate.set(f.data, f);
       continue;
     }
-    // Preferir o mais específico se coincidir a data
-    const rank = { nacional: 1, estadual: 2, municipal: 3 } as const;
-    if (rank[f.ambito] > rank[prev.ambito]) byDate.set(f.data, f);
+    // Preferir feriado a ponto facultativo; depois o mais específico (municipal > estadual > nacional)
+    const natRank = { feriado: 2, ponto_facultativo: 1 } as const;
+    const ambRank = { nacional: 1, estadual: 2, municipal: 3 } as const;
+    if (natRank[f.natureza] > natRank[prev.natureza]) {
+      byDate.set(f.data, f);
+      continue;
+    }
+    if (
+      natRank[f.natureza] === natRank[prev.natureza] &&
+      ambRank[f.ambito] > ambRank[prev.ambito]
+    ) {
+      byDate.set(f.data, f);
+    }
   }
   return [...byDate.values()].sort((a, b) => a.data.localeCompare(b.data));
 }

@@ -12,6 +12,7 @@ export type EventoAgendaRef = {
 
 export type DayKind =
   | "feriado"
+  | "ponto_facultativo"
   | "evento"
   | "misto"
   | "conflito"
@@ -36,6 +37,15 @@ export const MONTHS = [
 
 export function isFeriado(titulo: string): boolean {
   return /^feriado\b/i.test(titulo.trim());
+}
+
+export function isPontoFacultativo(titulo: string): boolean {
+  return /^ponto facultativo\b/i.test(titulo.trim());
+}
+
+/** Feriado ou ponto facultativo — lembretes de agenda / cor neutra. */
+export function isDiaEspecial(titulo: string): boolean {
+  return isFeriado(titulo) || isPontoFacultativo(titulo);
 }
 
 export function dateOnly(value: string): string {
@@ -64,6 +74,56 @@ export function formatBr(value: string): string {
   return `${pad(p.d)}/${pad(p.m + 1)}/${p.y}`;
 }
 
+const MESES_CURTOS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+const MESES_LONGOS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+] as const;
+
+/** Formato dd/mmm/aaaa — ex.: 05/dez/2027 */
+export function formatBrMesCurto(value: string): string {
+  const p = parseYmd(value.slice(0, 10));
+  if (!p) return value.slice(0, 10);
+  return `${pad(p.d)}/${MESES_CURTOS[p.m]}/${p.y}`;
+}
+
+/** Formato mês/aaaa a partir de YYYY-MM ou YYYY-MM-DD — ex.: janeiro/2027 */
+export function formatMesAno(value: string): string {
+  const key = value.slice(0, 7);
+  const y = Number(key.slice(0, 4));
+  const m = Number(key.slice(5, 7));
+  if (!y || !m || m < 1 || m > 12) return key;
+  return `${MESES_LONGOS[m - 1]}/${y}`;
+}
+
+export function mesKeyFromDate(value: string): string {
+  return value.slice(0, 7);
+}
+
 export function coversDate(evento: EventoAgendaRef, day: string): boolean {
   const start = dateOnly(evento.data_inicio);
   const end = evento.data_fim ? dateOnly(evento.data_fim) : start;
@@ -75,9 +135,11 @@ export function dayKind(items: EventoAgendaRef[]): DayKind {
   if (items.some((e) => e.conflitoNivel === "conflito")) return "conflito";
   if (items.some((e) => e.conflitoNivel === "possivel")) return "possivel";
   const hasFeriado = items.some((e) => isFeriado(e.titulo));
-  const hasOutro = items.some((e) => !isFeriado(e.titulo));
-  if (hasFeriado && hasOutro) return "misto";
+  const hasPf = items.some((e) => isPontoFacultativo(e.titulo));
+  const hasOutro = items.some((e) => !isDiaEspecial(e.titulo));
+  if ((hasFeriado || hasPf) && hasOutro) return "misto";
   if (hasFeriado) return "feriado";
+  if (hasPf) return "ponto_facultativo";
   return "evento";
 }
 
@@ -102,7 +164,7 @@ export function dayToneClasses(
     tone = outside
       ? "bg-event/10 text-event/50"
       : "bg-event/15 font-semibold text-event hover:bg-event/25";
-  } else if (kind === "feriado") {
+  } else if (kind === "feriado" || kind === "ponto_facultativo") {
     tone = outside
       ? "bg-ink-muted/5 text-ink-muted/40"
       : "bg-ink-muted/10 font-medium text-ink-muted hover:bg-ink-muted/20";
@@ -114,7 +176,7 @@ export function dayToneClasses(
       tone = "bg-possible font-semibold text-white hover:bg-possible";
     } else if (kind === "evento" || kind === "misto") {
       tone = "bg-event font-semibold text-white hover:bg-event";
-    } else if (kind === "feriado") {
+    } else if (kind === "feriado" || kind === "ponto_facultativo") {
       tone = "bg-ink-muted font-semibold text-white hover:bg-ink-muted";
     } else {
       tone = "bg-brand font-semibold text-white hover:bg-brand";
@@ -129,6 +191,6 @@ export function kindDotClass(kind: DayKind): string {
   if (kind === "conflito") return "bg-danger";
   if (kind === "possivel") return "bg-possible";
   if (kind === "evento" || kind === "misto") return "bg-event";
-  if (kind === "feriado") return "bg-ink-muted";
+  if (kind === "feriado" || kind === "ponto_facultativo") return "bg-ink-muted";
   return "bg-ink-muted";
 }
