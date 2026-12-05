@@ -62,15 +62,17 @@ Exemplo: `padre@exemplo.com,secretaria@exemplo.com`
 - `scripts/migrate.mjs` — aplicado no `npm run build` quando `DATABASE_URL` existe
 - Localmente, PGlite em `.data/pglite` aplica as migrações na primeira query (compartilhado entre rotas do Next)
 - Dump local → produção: `npx tsx scripts/export-local-dump.mts` e `npx tsx scripts/import-dump.mts <arquivo.json>` (exige `DATABASE_URL`)
-- `data/bootstrap-dump.json` é versionado e entra no bundle publicado para o `migrate` (vazio ou com `BOOTSTRAP_FORCE=1`). Acesso HTTP a `/data/*` é bloqueado (`src/proxy.ts`) — o arquivo é só para o script de migrate, não rota pública.
+- Se existir localmente `data/bootstrap-dump.json` (gitignored), o `migrate` pode carregá-lo quando o banco está vazio ou com `BOOTSTRAP_FORCE=1`. O dump **não** entra no bundle publicado. `/data/*` continua 404 via `src/proxy.ts`.
 
-## Assets do Anuário (`data/`)
+## Assets do Anuário (`data/` — só local)
+
+Arquivos com conteúdo paroquial completo ficam **fora do Git e do bundle publicado** (ver `.gitignore`):
 
 | Arquivo | Uso |
 | --- | --- |
-| `data/bootstrap-dump.json` | Snapshot para bootstrap no `migrate` (versionado; não servir via HTTP) |
-| `data/anuario-2026.pdf` | PDF canônico — **só local** (gitignored) |
-| `data/anuario-2026-extract.txt` | Texto do import no admin — **só local** (gitignored) |
+| `data/bootstrap-dump.json` | Snapshot opcional local para `migrate` (gitignored) |
+| `data/anuario-2026.pdf` | PDF canônico (auditoria / re-extração) |
+| `data/anuario-2026-extract.txt` | Texto usado pelo botão de import no admin |
 
 Gere/atualize o dump com `npx tsx scripts/refresh-bootstrap-dump.mts` (PGlite local). O reimport no painel lê o **extract** quando o arquivo está presente na máquina.
 
